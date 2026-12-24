@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ApiError, apiRequest } from '@/lib/api';
 
 interface RequestDemoButtonProps {
@@ -80,11 +81,12 @@ export function RequestDemoButton({
         {children}
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
-          onClick={closeModal}
-        >
+      {open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+            onClick={closeModal}
+          >
           <div
             className="relative max-h-[calc(100vh-2rem)] w-full max-w-[480px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 text-left shadow-xl"
             onClick={(e) => e.stopPropagation()}
@@ -239,8 +241,9 @@ export function RequestDemoButton({
               </button>
             </form>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
