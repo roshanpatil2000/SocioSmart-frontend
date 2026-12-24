@@ -280,8 +280,7 @@ export default function LandingPage() {
             <div className="h-[9px] w-[9px] shrink-0 rounded-full bg-amber-500" />
             <div className="h-[9px] w-[9px] shrink-0 rounded-full bg-emerald-500" />
             <div className="ml-1 flex-1 truncate rounded border border-slate-200 bg-white px-2.5 py-0.5 text-left text-[0.72rem] text-slate-500">
-              https://app.sociosmart.com/society/dashboard • Shree Radhe
-              Residency Portal
+              https://app.example.com/society/dashboard • Demo Society Portal
             </div>
           </div>
           <div className="rounded-md border border-slate-200 bg-white p-[22px] text-left">
