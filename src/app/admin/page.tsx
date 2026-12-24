@@ -1,3 +1,6 @@
+// Client-side auth guard in AdminLayout defers rendering this segment until session check finishes.
+export const instant = false;
+
 const KPI_CARDS = [
   { label: 'Total Societies', value: '—', icon: 'fi-rr-building', color: 'text-[#0f766e] bg-[#f0fdfa]' },
   { label: 'Active Users', value: '—', icon: 'fi-rr-users', color: 'text-violet-700 bg-violet-50' },
