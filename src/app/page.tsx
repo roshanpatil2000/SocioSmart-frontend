@@ -354,22 +354,84 @@ export default function LandingPage() {
         <div className="grid gap-5 md:grid-cols-2">
           <div className="rounded-xl border border-slate-200 border-t-[3px] border-t-red-600 bg-white p-[26px] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
             <div className="mb-3.5 flex items-center gap-2 text-[1.15rem] font-bold text-[#b91c1c]">
-              <span>✕</span> The Outdated Way
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+              The Outdated Way
             </div>
             <ul className="flex flex-col gap-3 text-[0.88rem] text-slate-600">
               {PROBLEM_ITEMS.map((item) => (
-                <li key={item}>• {item}</li>
+                <li key={item} className="flex items-start gap-2.5">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-red-500"
+                  >
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                  <span>{item}</span>
+                </li>
               ))}
             </ul>
           </div>
 
           <div className="rounded-xl border border-slate-200 border-t-[3px] border-t-green-600 bg-white p-[26px] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
             <div className="mb-3.5 flex items-center gap-2 text-[1.15rem] font-bold text-[#15803d]">
-              <span>✓</span> The SocioSmart Standard
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              The SocioSmart Standard
             </div>
             <ul className="flex flex-col gap-3 text-[0.88rem] text-slate-600">
               {SOLUTION_ITEMS.map((item) => (
-                <li key={item}>• {item}</li>
+                <li key={item} className="flex items-start gap-2.5">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-green-600"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  <span>{item}</span>
+                </li>
               ))}
             </ul>
           </div>
