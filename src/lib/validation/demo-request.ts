@@ -32,8 +32,7 @@ export const demoRequestSchema = z.object({
     .string()
     .trim()
     .min(1, 'Phone number is required.')
-    .max(25, 'Phone number must be 25 characters or fewer.')
-    .regex(/^[+0-9()\-\s]{7,25}$/, 'Enter a valid phone number.'),
+    .regex(/^\d{10}$/, 'Phone number must be exactly 10 digits (numbers only, no country code).'),
   email: z
     .string()
     .trim()
@@ -43,8 +42,8 @@ export const demoRequestSchema = z.object({
   message: z
     .string()
     .trim()
-    .max(1000, 'Message must be 1000 characters or fewer.')
-    .optional(),
+    .min(1, 'Message is required.')
+    .max(1000, 'Message must be 1000 characters or fewer.'),
 });
 
 export type DemoRequestFormValues = z.infer<typeof demoRequestSchema>;

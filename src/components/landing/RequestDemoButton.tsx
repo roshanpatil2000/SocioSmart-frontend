@@ -66,7 +66,7 @@ export function RequestDemoButton({
       unitsCount,
       phone,
       email,
-      message: message || undefined,
+      message,
     });
 
     if (!parsed.success) {
@@ -92,7 +92,7 @@ export function RequestDemoButton({
           email: parsed.data.email,
           city: parsed.data.city,
           unitsCount: Number(parsed.data.unitsCount),
-          message: parsed.data.message || undefined,
+          message: parsed.data.message,
         }),
       });
       setSubmittedLead(response);
@@ -289,12 +289,14 @@ export function RequestDemoButton({
                         </label>
                         <input
                           type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
                           value={phone}
                           onChange={(e) => {
                             setPhone(e.target.value);
                             clearFieldError('phone');
                           }}
-                          placeholder="+91 98000 00000"
+                          placeholder="9800000000"
                           className={inputClass('phone')}
                         />
                         {fieldErrors.phone && (
@@ -328,7 +330,7 @@ export function RequestDemoButton({
 
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-slate-700">
-                        Message / Requirements
+                        Message / Requirements *
                       </label>
                       <textarea
                         rows={2}
