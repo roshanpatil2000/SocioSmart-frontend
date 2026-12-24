@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { FaqAccordion } from '@/components/landing/FaqAccordion';
+import { RequestDemoButton } from '@/components/landing/RequestDemoButton';
 
 const PROBLEM_ITEMS = [
   'Manual paper visitor registers that get misplaced or illegible.',
@@ -199,12 +200,9 @@ export default function LandingPage() {
           >
             Sign In
           </Link>
-          <a
-            href="#pricing"
-            className="rounded-md bg-[#0f766e] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0d655f] sm:text-sm"
-          >
+          <RequestDemoButton className="rounded-md bg-[#0f766e] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0d655f] sm:text-sm">
             Request Demo
-          </a>
+          </RequestDemoButton>
         </div>
       </header>
 
@@ -223,13 +221,10 @@ export default function LandingPage() {
         </p>
 
         <div className="mb-12 flex flex-wrap items-center justify-center gap-3">
-          <a
-            href="#pricing"
-            className="inline-flex items-center gap-2 rounded-md bg-[#0f766e] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0d655f]"
-          >
+          <RequestDemoButton className="inline-flex items-center gap-2 rounded-md bg-[#0f766e] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0d655f]">
             <span>Request a Demo</span>
             <i aria-hidden="true" className="fi fi-rr-arrow-right text-sm leading-none" />
-          </a>
+          </RequestDemoButton>
           <Link
             href="/login"
             className="inline-flex items-center rounded-md border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
