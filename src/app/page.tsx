@@ -21,64 +21,32 @@ const CORE_FEATURES = [
   {
     title: 'Smart Maintenance Invoicing',
     text: 'Automated monthly billing, custom charges, water meter calculations, fine rules, and instant digital receipt generation.',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <line x1="12" y1="1" x2="12" y2="23" />
-        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-      </svg>
-    ),
+    icon: 'fi-rr-dollar',
   },
   {
     title: 'Block Leadership & Oversight',
     text: 'Empower elected Block Chairmen with localized views of flats, occupancy, collections, and service tickets in their assigned block.',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-        <circle cx="8.5" cy="7" r="4" />
-        <line x1="20" y1="8" x2="20" y2="14" />
-        <line x1="23" y1="11" x2="17" y2="11" />
-      </svg>
-    ),
+    icon: 'fi-rr-user-add',
   },
   {
     title: 'Helpdesk & Service Tickets',
     text: 'Residents raise complaints with urgency categories. Committee assigns plumbers or electricians and tracks resolution.',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <circle cx="12" cy="12" r="10" />
-        <line x1="12" y1="8" x2="12" y2="12" />
-        <line x1="12" y1="16" x2="12.01" y2="16" />
-      </svg>
-    ),
+    icon: 'fi-rr-exclamation',
   },
   {
     title: 'Facility & Amenity Booking',
     text: 'Clubhouse, tennis court, party hall, and swimming pool scheduling with slot controls that prevent double bookings.',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-        <line x1="16" y1="2" x2="16" y2="6" />
-        <line x1="8" y1="2" x2="8" y2="6" />
-      </svg>
-    ),
+    icon: 'fi-rr-calendar',
   },
   {
     title: 'Digital Notice Board & Alerts',
     text: 'Broadcast AGM notices, water shutdown alerts, and festive updates directly to resident portals with priority tags.',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-      </svg>
-    ),
+    icon: 'fi-rr-comment-alt',
   },
   {
     title: 'Multi-Society White-Label Ready',
     text: 'Multi-tenant architecture allowing property managers and builders to manage multiple societies with isolated data.',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-      </svg>
-    ),
+    icon: 'fi-rr-layers',
   },
 ];
 
@@ -260,10 +228,7 @@ export default function LandingPage() {
             className="inline-flex items-center gap-2 rounded-md bg-[#0f766e] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0d655f]"
           >
             <span>Request a Demo</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="5" y1="12" x2="19" y2="12" />
-              <polyline points="12 5 19 12 12 19" />
-            </svg>
+            <i aria-hidden="true" className="fi fi-rr-arrow-right text-sm leading-none" />
           </a>
           <Link
             href="/login"
@@ -354,41 +319,16 @@ export default function LandingPage() {
         <div className="grid gap-5 md:grid-cols-2">
           <div className="rounded-xl border border-slate-200 border-t-[3px] border-t-red-600 bg-white p-[26px] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
             <div className="mb-3.5 flex items-center gap-2 text-[1.15rem] font-bold text-[#b91c1c]">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="shrink-0"
-              >
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
+              <i aria-hidden="true" className="fi fi-rr-cross-small text-xl leading-none" />
               The Outdated Way
             </div>
             <ul className="flex flex-col gap-3 text-[0.88rem] text-slate-600">
               {PROBLEM_ITEMS.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                  <i
                     aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-red-500"
-                  >
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
+                    className="fi fi-rr-cross-small mt-0.5 shrink-0 text-base leading-none text-red-500"
+                  />
                   <span>{item}</span>
                 </li>
               ))}
@@ -397,39 +337,16 @@ export default function LandingPage() {
 
           <div className="rounded-xl border border-slate-200 border-t-[3px] border-t-green-600 bg-white p-[26px] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
             <div className="mb-3.5 flex items-center gap-2 text-[1.15rem] font-bold text-[#15803d]">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="shrink-0"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+              <i aria-hidden="true" className="fi fi-rr-check text-base leading-none" />
               The SocioSmart Standard
             </div>
             <ul className="flex flex-col gap-3 text-[0.88rem] text-slate-600">
               {SOLUTION_ITEMS.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                  <i
                     aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-green-600"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+                    className="fi fi-rr-check mt-1 shrink-0 text-xs leading-none text-green-600"
+                  />
                   <span>{item}</span>
                 </li>
               ))}
@@ -460,7 +377,7 @@ export default function LandingPage() {
               className="rounded-xl border border-slate-200 bg-white px-5 py-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition hover:border-slate-300 hover:shadow-[0_4px_12px_rgba(0,0,0,0.06)]"
             >
               <div className="mb-4 flex h-[42px] w-[42px] items-center justify-center rounded-md border border-[#99f6e4] bg-[#f0fdfa] text-[#0f766e]">
-                {feature.icon}
+                <i aria-hidden="true" className={`fi ${feature.icon} text-lg leading-none`} />
               </div>
               <h3 className="mb-2 text-base font-bold text-slate-900">
                 {feature.title}
@@ -615,17 +532,10 @@ export default function LandingPage() {
                     key={feat}
                     className="flex items-center gap-2 text-[0.84rem] text-slate-700"
                   >
-                    <svg
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      className="shrink-0 text-[#15803d]"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <i
+                      aria-hidden="true"
+                      className="fi fi-rr-check shrink-0 text-xs leading-none text-[#15803d]"
+                    />
                     <span>{feat}</span>
                   </li>
                 ))}
