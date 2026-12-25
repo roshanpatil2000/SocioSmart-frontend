@@ -298,7 +298,7 @@ export function DemoRequestsTable() {
           <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
             Total Inquiries
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-slate-900">
+          <div className="mt-1 text-3xl font-extrabold text-slate-900">
             {stats.total}
           </div>
         </div>
@@ -306,7 +306,7 @@ export function DemoRequestsTable() {
           <div className="text-xs font-bold uppercase tracking-wide text-amber-500">
             New Requests
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-amber-500">
+          <div className="mt-1 text-3xl font-extrabold text-amber-500">
             {stats.newCount}
           </div>
         </div>
@@ -314,7 +314,7 @@ export function DemoRequestsTable() {
           <div className="text-xs font-bold uppercase tracking-wide text-sky-500">
             Contacted
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-sky-500">
+          <div className="mt-1 text-3xl font-extrabold text-sky-500">
             {stats.contacted}
           </div>
         </div>
@@ -322,7 +322,7 @@ export function DemoRequestsTable() {
           <div className="text-xs font-bold uppercase tracking-wide text-[#0f766e]">
             Converted
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-[#0f766e]">
+          <div className="mt-1 text-3xl font-extrabold text-[#0f766e]">
             {stats.converted}
           </div>
         </div>
@@ -330,7 +330,7 @@ export function DemoRequestsTable() {
           <div className="text-xs font-bold uppercase tracking-wide text-green-500">
             Closed
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-green-500">
+          <div className="mt-1 text-3xl font-extrabold text-green-500">
             {stats.closed}
           </div>
         </div>
