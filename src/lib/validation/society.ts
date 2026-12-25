@@ -15,6 +15,12 @@ export const societySchema = z.object({
     .trim()
     .min(1, 'Society code is required.')
     .max(50, 'Society code must be 50 characters or fewer.'),
+  registrationNo: z
+    .string()
+    .trim()
+    .max(100, 'Registration number must be 100 characters or fewer.')
+    .optional(),
+  planId: z.string().optional(),
   tagline: z
     .string()
     .trim()
