@@ -672,6 +672,7 @@ export function PlansManager() {
               const featuresList = parseFeatures(plan.features);
               const isEnabled = plan.isEnabled !== false;
               const yearlyDisplay = Number(plan.priceYearly ?? 0);
+              const anyOfferActive = plans.some((p) => Boolean(p.isOfferActive));
 
               return (
                 <div
@@ -717,20 +718,8 @@ export function PlansManager() {
 
                       return (
                         <div>
-                          {plan.isOfferActive && (
-                            <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                              <span className="inline-flex items-center rounded-full border border-transparent bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                                {plan.offerLabel || 'Special Offer'}
-                              </span>
-                              {badgePct !== null && (
-                                <span className="inline-flex items-center rounded-full border border-transparent bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-800">
-                                  {badgePct}% OFF
-                                </span>
-                              )}
-                            </div>
-                          )}
                           <div className="flex flex-wrap items-baseline gap-2">
-                            <span className="text-3xl font-extrabold text-slate-900">
+                            <span className="text-3xl font-extrabold tracking-tight text-slate-900">
                               {formatINR(
                                 hasMonthlyOffer
                                   ? plan.offerPriceMonthly
@@ -738,7 +727,7 @@ export function PlansManager() {
                               )}
                             </span>
                             {hasMonthlyOffer && (
-                              <span className="text-sm font-medium text-slate-400 line-through">
+                              <span className="text-sm font-normal text-slate-500 line-through">
                                 {formatINR(plan.price)}
                               </span>
                             )}
@@ -754,15 +743,31 @@ export function PlansManager() {
                               )}
                             </strong>
                             {hasYearlyOffer && (
-                              <span className="text-slate-400 line-through">
+                              <span className="text-slate-500 line-through">
                                 {formatINR(yearlyDisplay)}
                               </span>
                             )}
                             <span>/ year</span>
                           </div>
-                          {plan.isOfferActive && plan.offerEndsAt && (
-                            <div className="mt-1.5 text-[11px] font-medium text-amber-600">
-                              Valid till {formatDate(plan.offerEndsAt)}
+                          {anyOfferActive && (
+                            <div className="mt-2.5 flex min-h-[28px] items-center justify-between gap-2">
+                              {plan.isOfferActive ? (
+                                <>
+                                  <span className="inline-flex items-center rounded-md border border-transparent bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                                    {plan.offerLabel || 'Special Offer'}
+                                    {badgePct !== null ? ` · ${badgePct}% OFF` : ''}
+                                  </span>
+                                  {plan.offerEndsAt && (
+                                    <span className="whitespace-nowrap text-[11px] text-slate-500">
+                                      Till {formatDate(plan.offerEndsAt)}
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-[11px] text-slate-500">
+                                  Standard Pricing
+                                </span>
+                              )}
                             </div>
                           )}
                         </div>
