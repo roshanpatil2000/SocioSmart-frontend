@@ -1,11 +1,8 @@
-import { ComingSoon } from '@/components/common/ComingSoon';
+import { UnitsManager } from '@/components/society/UnitsManager';
+
+// Client-side auth guard in SocietyLayout defers rendering this segment until session check finishes.
 export const instant = false;
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Flats / Units — Coming Soon"
-      backHref="/society"
-      backLabel="Back to Dashboard"
-    />
-  );
+
+export default function SocietyUnitsPage() {
+  return <UnitsManager />;
 }
