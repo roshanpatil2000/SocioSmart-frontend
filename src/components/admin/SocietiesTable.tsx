@@ -790,7 +790,7 @@ export function SocietiesTable() {
                 </div>
 
                 {/* Assigned Administrator Card */}
-                <div className="rounded-xl border border-[#0f766e]/30 bg-[#0f766e]/5 p-4">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="pb-3">
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                       Assigned Administrator
@@ -799,7 +799,7 @@ export function SocietiesTable() {
                       {viewRow.admin?.name ?? 'No admin assigned'}
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 gap-3 border-t border-[#0f766e]/15 pt-3 text-sm sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 border-t border-slate-200 pt-3 text-sm sm:grid-cols-2">
                     <div>
                       <div className="text-xs font-medium text-slate-500">
                         Admin Login Phone
