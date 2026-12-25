@@ -73,17 +73,14 @@ const PRICING_PLANS = [
   {
     name: 'Starter Community',
     description:
-      'Perfect for small residential buildings and standalone apartments.',
-    priceMonthly: '₹ 1,999.00',
-    priceYearly: '₹ 19,990.00',
+      'Ideal for small residential societies and standalone apartments.',
+    priceMonthly: '₹ 999.00',
+    priceYearly: '₹ 9,999.00',
     featured: false,
     features: [
       'Up to 60 Units',
       'Maintenance Billing',
       'Visitor Gatekeeper',
-      'Resident Directory',
-      'Notice Board',
-      'Mobile Web Access',
     ],
   },
   {
@@ -250,11 +247,11 @@ export default function LandingPage() {
                   Live Dashboard Preview
                 </div>
                 <h2 className="mt-0.5 text-[1.2rem] font-bold text-slate-900">
-                  Shree Radhe Residency CHS
+                  Acme Residency CHS
                 </h2>
               </div>
               <span className="inline-flex w-fit items-center rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
-                Active Society ID: SRR-MUM
+                Active Society ID: ACM-MUM
               </span>
             </div>
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -634,9 +631,9 @@ export default function LandingPage() {
                 </a>
               </li>
               <li>
-                <a href="#pricing" className="hover:text-white">
+                <RequestDemoButton className="hover:text-white">
                   Request Demo
-                </a>
+                </RequestDemoButton>
               </li>
             </ul>
           </div>

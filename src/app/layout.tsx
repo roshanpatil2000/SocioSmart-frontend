@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SocietyManagement",
+  title: "SocioSmart – Smart Society & Building Management Platform",
   description: "Multi-tenant housing society management platform.",
 };
 
