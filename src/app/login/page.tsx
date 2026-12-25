@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ApiError } from '@/lib/api';
 import { login, saveSession } from '@/lib/auth';
@@ -53,9 +54,13 @@ export default function LoginPage() {
         {/* Brand Header */}
         <div className="mb-7 flex flex-col items-center text-center">
           <Link href="/" className="mb-5 flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0f766e] text-lg font-extrabold text-white shadow-sm">
-              S
-            </div>
+            <Image
+              src="/images/favicon.svg"
+              alt="SocioSmart"
+              width={44}
+              height={44}
+              className="h-11 w-11 shrink-0 rounded-xl"
+            />
             <div className="flex flex-col text-left leading-tight">
               <span className="text-lg font-extrabold tracking-tight text-slate-900">
                 SocioSmart

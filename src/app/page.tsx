@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   BackToTopButton,
   BrandScrollTopLink,
@@ -132,9 +133,13 @@ export default function LandingPage() {
       {/* 1. Navigation Header */}
       <header className="sticky top-0 z-50 flex items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 py-3.5 backdrop-blur-md transition-colors md:px-7">
         <BrandScrollTopLink>
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0f766e] text-[1.05rem] font-bold text-white">
-            S
-          </div>
+          <Image
+            src="/images/favicon.svg"
+            alt="SocioSmart"
+            width={36}
+            height={36}
+            className="h-9 w-9 shrink-0 rounded-lg"
+          />
           <div className="flex flex-col leading-tight">
             <span className="text-[1.15rem] font-extrabold tracking-tight text-slate-900">
               SocioSmart
@@ -576,9 +581,13 @@ export default function LandingPage() {
         <div className="mx-auto mb-8 grid max-w-[1140px] gap-8 lg:grid-cols-[2fr_1fr_1fr_1fr]">
           <div>
             <div className="mb-3 flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0f766e] text-[1.05rem] font-bold text-white">
-                S
-              </div>
+              <Image
+                src="/images/favicon.svg"
+                alt="SocioSmart"
+                width={36}
+                height={36}
+                className="h-9 w-9 shrink-0 rounded-lg"
+              />
               <span className="text-[1.15rem] font-extrabold tracking-tight text-white">
                 SocioSmart
               </span>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   getStoredUser,
@@ -296,9 +297,13 @@ export function DashboardShell({
             className="flex items-center gap-2.5"
             title="SocioSmart"
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#0f766e] text-base font-bold text-white">
-              S
-            </div>
+            <Image
+              src="/images/favicon.svg"
+              alt="SocioSmart"
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-lg"
+            />
             <div
               className={`flex flex-col leading-tight ${
                 sidebarCollapsed ? 'lg:hidden' : ''
