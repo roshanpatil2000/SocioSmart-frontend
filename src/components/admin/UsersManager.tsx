@@ -419,7 +419,7 @@ export function UsersManager() {
                 </tr>
               ) : (
                 table.paginatedRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/70">
+                  <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <div className="font-medium text-slate-900">
                         {row.name}
