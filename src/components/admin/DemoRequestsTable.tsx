@@ -461,12 +461,8 @@ export function DemoRequestsTable() {
                           </a>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <span className="inline-block rounded-full border border-transparent bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                          {row.unitsCount > 0
-                            ? `${row.unitsCount} units`
-                            : 'N/A'}
-                        </span>
+                      <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-700">
+                        {row.unitsCount > 0 ? `${row.unitsCount} units` : '—'}
                       </td>
                       <td className="min-w-[180px] max-w-[280px] px-4 py-3">
                         {row.message && (
