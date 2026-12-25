@@ -191,14 +191,14 @@ export function DashboardShell({
         />
       )}
 
-      {/* Executive Slate Sidebar (matching PHP design) */}
+      {/* Sidebar matching active theme */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[254px] shrink-0 flex-col border-r border-[#1f2937] bg-[#141b25] text-[#94a3b8] transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[254px] shrink-0 flex-col border-r border-slate-200 bg-white text-slate-600 transition-transform lg:static lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand Header */}
-        <div className="flex h-16 items-center justify-between border-b border-[#1f2937] px-5">
+        <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
           <Link
             href={getDashboardRoute(user.role)}
             className="flex items-center gap-2.5"
@@ -207,10 +207,10 @@ export function DashboardShell({
               S
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="text-[1.05rem] font-extrabold tracking-tight text-white">
+              <span className="text-[1.05rem] font-extrabold tracking-tight text-slate-900">
                 SocioSmart
               </span>
-              <span className="text-[0.65rem] font-bold uppercase tracking-[0.6px] text-[#94a3b8]">
+              <span className="text-[0.65rem] font-bold uppercase tracking-[0.6px] text-slate-500">
                 {getPortalTag(user.role)}
               </span>
             </div>
@@ -218,7 +218,7 @@ export function DashboardShell({
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded-md p-1.5 text-[#94a3b8] hover:bg-[#1e293b] hover:text-white lg:hidden"
+            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
             aria-label="Close sidebar"
           >
             <i
@@ -231,40 +231,40 @@ export function DashboardShell({
         {/* Role / Society Context Box */}
         <div className="px-3.5 pt-4 pb-2">
           {isSuperAdmin ? (
-            <div className="rounded-md border-l-[3px] border-[#a78bfa] bg-[#a78bfa]/15 px-3 py-2.5">
-              <div className="text-[0.68rem] font-bold uppercase tracking-wide text-[#c4b5fd]">
+            <div className="rounded-md border-l-[3px] border-[#6d28d9] bg-[#6d28d9]/10 px-3 py-2.5">
+              <div className="text-[0.68rem] font-bold uppercase tracking-wide text-[#6d28d9]">
                 Platform Owner
               </div>
-              <div className="mt-1 flex items-center gap-2 text-[0.84rem] font-bold text-slate-50">
+              <div className="mt-1 flex items-center gap-2 text-[0.84rem] font-bold text-slate-900">
                 <i
                   aria-hidden="true"
-                  className="fi fi-rr-layers text-xs leading-none text-[#a78bfa]"
+                  className="fi fi-rr-layers text-xs leading-none text-[#6d28d9]"
                 />
                 <span className="truncate">All Housing Societies</span>
               </div>
             </div>
           ) : isChairman ? (
-            <div className="rounded-md border-l-[3px] border-[#38bdf8] bg-[#38bdf8]/15 px-3 py-2.5">
-              <div className="text-[0.68rem] font-bold uppercase tracking-wide text-[#7dd3fc]">
+            <div className="rounded-md border-l-[3px] border-[#0284c7] bg-[#0284c7]/10 px-3 py-2.5">
+              <div className="text-[0.68rem] font-bold uppercase tracking-wide text-[#0284c7]">
                 Assigned Block
               </div>
-              <div className="mt-1 flex items-center gap-2 text-[0.84rem] font-bold text-slate-50">
+              <div className="mt-1 flex items-center gap-2 text-[0.84rem] font-bold text-slate-900">
                 <i
                   aria-hidden="true"
-                  className="fi fi-rr-building text-xs leading-none text-[#38bdf8]"
+                  className="fi fi-rr-building text-xs leading-none text-[#0284c7]"
                 />
                 <span className="truncate">{user.societyName ?? 'Block'}</span>
               </div>
             </div>
           ) : (
-            <div className="rounded-md border-l-[3px] border-[#2dd4bf] bg-[#2dd4bf]/15 px-3 py-2.5">
-              <div className="text-[0.68rem] font-bold uppercase tracking-wide text-[#5eead4]">
+            <div className="rounded-md border-l-[3px] border-[#0f766e] bg-[#0f766e]/10 px-3 py-2.5">
+              <div className="text-[0.68rem] font-bold uppercase tracking-wide text-[#0f766e]">
                 Active Society
               </div>
-              <div className="mt-1 flex items-center gap-2 text-[0.84rem] font-bold text-slate-50">
+              <div className="mt-1 flex items-center gap-2 text-[0.84rem] font-bold text-slate-900">
                 <i
                   aria-hidden="true"
-                  className="fi fi-rr-building text-xs leading-none text-[#2dd4bf]"
+                  className="fi fi-rr-building text-xs leading-none text-[#0f766e]"
                 />
                 <span className="truncate">
                   {user.societyName ?? 'Society Portal'}
@@ -299,7 +299,7 @@ export function DashboardShell({
                   className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-[0.86rem] font-medium transition ${
                     isActive
                       ? 'bg-[#0f766e] text-white'
-                      : 'text-[#94a3b8] hover:bg-[#1e293b] hover:text-slate-100'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   <i
@@ -314,11 +314,11 @@ export function DashboardShell({
         </nav>
 
         {/* Bottom Logout */}
-        <div className="border-t border-[#1f2937] p-3">
+        <div className="border-t border-slate-200 p-3">
           <button
             type="button"
             onClick={handleSignOut}
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-[0.86rem] font-medium text-[#94a3b8] transition hover:bg-[#1e293b] hover:text-red-400"
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-[0.86rem] font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-600"
           >
             <i
               aria-hidden="true"
