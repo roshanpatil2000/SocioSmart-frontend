@@ -655,158 +655,236 @@ export function SocietiesTable() {
             onClick={() => setViewRow(null)}
           >
             <div
-              className="animate-pop-in relative max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
+              className="animate-pop-in relative max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <button
-                type="button"
-                onClick={() => setViewRow(null)}
-                aria-label="Close modal"
-                className="absolute right-4 top-4 rounded-md p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
-              >
-                <i
-                  aria-hidden="true"
-                  className="fi fi-rr-cross-small text-xl leading-none"
-                />
-              </button>
-              <div className="mb-1.5 flex items-center gap-2">
-                <span className="rounded bg-[#0f766e]/15 px-2.5 py-0.5 font-mono text-xs font-bold text-[#0f766e]">
-                  {viewRow.code}
-                </span>
-              </div>
-              <h2 className="text-xl font-bold text-slate-900">
-                {viewRow.name}
-              </h2>
-
-              {/* Community Structure Breakdown */}
-              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div className="mb-3 text-xs font-semibold text-slate-700">
-                  Community Structure Breakdown:
+              {/* Header */}
+              <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
+                <div className="min-w-0">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-[#0f766e]/15 px-2.5 py-0.5 font-mono text-xs font-bold text-[#0f766e]">
+                      {viewRow.code}
+                    </span>
+                    <span
+                      className={`inline-flex items-center rounded-full border border-transparent px-2.5 py-0.5 text-[11px] font-semibold capitalize ${STATUS_BADGE[viewRow.status]}`}
+                    >
+                      {viewRow.status}
+                    </span>
+                    {viewRow.plan && (
+                      <span className="inline-flex items-center rounded-full border border-transparent bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-800">
+                        {viewRow.plan.name}
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="text-xl font-bold tracking-tight text-slate-900">
+                    {viewRow.name}
+                  </h2>
+                  {viewRow.tagline && (
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {viewRow.tagline}
+                    </p>
+                  )}
                 </div>
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="rounded-lg border border-slate-200 bg-white px-3 py-3">
-                    <div className="text-lg font-extrabold text-[#0f766e]">
-                      {viewRow._count?.buildings ?? 0}
-                    </div>
-                    <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-                      Blocks
-                    </div>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 bg-white px-3 py-3">
-                    <div className="text-lg font-extrabold text-[#0f766e]">
-                      {viewRow._count?.units ?? 0}
-                    </div>
-                    <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-                      Total Units
-                    </div>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 bg-white px-3 py-3">
-                    <div className="text-lg font-extrabold text-[#0f766e]">
-                      {viewRow._count?.residents ?? 0}
-                    </div>
-                    <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-                      Active Residents
-                    </div>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setViewRow(null)}
+                  aria-label="Close modal"
+                  className="shrink-0 rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <i
+                    aria-hidden="true"
+                    className="fi fi-rr-cross-small text-xl leading-none"
+                  />
+                </button>
               </div>
 
-              <div className="mt-4 space-y-3 text-sm">
+              {/* Body */}
+              <div className="space-y-5 px-6 py-5">
+                {/* Community Structure Breakdown */}
                 <div>
-                  <span className="font-semibold text-slate-900">
-                    Registration Number:{' '}
-                  </span>
-                  <span className="text-slate-600">
-                    {viewRow.registrationNo || '—'}
-                  </span>
+                  <div className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Community Structure
+                  </div>
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3.5">
+                      <i
+                        aria-hidden="true"
+                        className="fi fi-rr-building mb-1.5 inline-block text-sm text-[#0f766e]"
+                      />
+                      <div className="text-2xl font-extrabold leading-none text-slate-900">
+                        {viewRow._count?.buildings ?? 0}
+                      </div>
+                      <div className="mt-1.5 text-[11px] font-medium text-slate-500">
+                        Blocks
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3.5">
+                      <i
+                        aria-hidden="true"
+                        className="fi fi-rr-home mb-1.5 inline-block text-sm text-[#0f766e]"
+                      />
+                      <div className="text-2xl font-extrabold leading-none text-slate-900">
+                        {viewRow._count?.units ?? 0}
+                      </div>
+                      <div className="mt-1.5 text-[11px] font-medium text-slate-500">
+                        Total Units
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3.5">
+                      <i
+                        aria-hidden="true"
+                        className="fi fi-rr-users mb-1.5 inline-block text-sm text-[#0f766e]"
+                      />
+                      <div className="text-2xl font-extrabold leading-none text-slate-900">
+                        {viewRow._count?.residents ?? 0}
+                      </div>
+                      <div className="mt-1.5 text-[11px] font-medium text-slate-500">
+                        Active Residents
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
-                <div>
-                  <div className="font-semibold text-slate-900">
-                    Official Address:
+                {/* Registration & Office Details */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Society &amp; Office Details
                   </div>
-                  <div className="mt-0.5 text-xs leading-relaxed text-slate-500">
-                    {viewRow.address}, {viewRow.city}, {viewRow.state} -{' '}
-                    {viewRow.pincode}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900">
-                      Society Contact Phone (Office):
+                  <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-document text-[11px] leading-none"
+                        />
+                        <span>Registration Number</span>
+                      </div>
+                      <div className="mt-1 font-medium text-slate-900">
+                        {viewRow.registrationNo || '—'}
+                      </div>
                     </div>
-                    <div className="mt-0.5 text-xs text-slate-500">
-                      {viewRow.contactNumber}
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-credit-card text-[11px] leading-none"
+                        />
+                        <span>Subscription Plan</span>
+                      </div>
+                      <div className="mt-1 font-medium text-[#0f766e]">
+                        {viewRow.plan?.name ?? 'No plan assigned'}
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900">
-                      Society Official Email:
+                    <div className="sm:col-span-2">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-marker text-[11px] leading-none"
+                        />
+                        <span>Official Address</span>
+                      </div>
+                      <div className="mt-1 leading-relaxed text-slate-800">
+                        {viewRow.address}, {viewRow.city}, {viewRow.state} -{' '}
+                        {viewRow.pincode}
+                      </div>
                     </div>
-                    <div className="mt-0.5 text-xs text-slate-500">
-                      {viewRow.email}
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-phone-call text-[11px] leading-none"
+                        />
+                        <span>Office Phone</span>
+                      </div>
+                      <div className="mt-1 text-slate-800">
+                        {viewRow.contactNumber}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-envelope text-[11px] leading-none"
+                        />
+                        <span>Official Email</span>
+                      </div>
+                      <div className="mt-1 break-all text-slate-800">
+                        {viewRow.email}
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Assigned Administrator Card */}
-                <div className="rounded-xl border border-[#0f766e]/25 bg-[#0f766e]/5 p-4">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div>
-                      <div className="text-xs font-semibold text-slate-900">
-                        Assigned Administrator:
-                      </div>
-                      <div className="mt-0.5 text-xs font-semibold text-[#0f766e]">
-                        {viewRow.admin?.name ?? 'No admin assigned'}
+                <div className="rounded-xl border border-[#0f766e]/30 bg-[#0f766e]/5 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0f766e]/15 text-[#0f766e]">
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-user text-sm leading-none"
+                        />
+                      </span>
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                          Assigned Administrator
+                        </div>
+                        <div className="text-sm font-bold text-[#0f766e]">
+                          {viewRow.admin?.name ?? 'No admin assigned'}
+                        </div>
                       </div>
                     </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 border-t border-[#0f766e]/15 pt-3 text-sm sm:grid-cols-2">
                     <div>
-                      <div className="text-xs font-semibold text-slate-900">
-                        Admin Login Phone:
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-phone-call text-[11px] leading-none"
+                        />
+                        <span>Admin Login Phone</span>
                       </div>
-                      <div className="mt-0.5 text-xs text-slate-500">
+                      <div className="mt-1 text-slate-800">
                         {viewRow.admin?.phone || '—'}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs font-semibold text-slate-900">
-                        Admin Login Email:
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-envelope text-[11px] leading-none"
+                        />
+                        <span>Admin Login Email</span>
                       </div>
-                      <div className="mt-0.5 truncate text-xs text-slate-500">
+                      <div className="mt-1 break-all text-slate-800">
                         {viewRow.admin?.email || '—'}
                       </div>
                     </div>
                   </div>
                 </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900">
-                      Subscription Plan:
-                    </div>
-                    <div className="mt-0.5 text-xs font-medium text-[#0f766e]">
-                      {viewRow.plan?.name ?? 'No plan assigned'}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900">
-                      Status:
-                    </div>
-                    <span
-                      className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${STATUS_BADGE[viewRow.status]}`}
-                    >
-                      {viewRow.status}
-                    </span>
-                  </div>
-                </div>
               </div>
 
-              <div className="mt-5 flex justify-end">
+              {/* Footer */}
+              <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 px-6 py-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = viewRow;
+                    setViewRow(null);
+                    openEditModal(target);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f766e] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0d655f]"
+                >
+                  <i
+                    aria-hidden="true"
+                    className="fi fi-rr-edit text-[11px] leading-none"
+                  />
+                  <span>Edit Society</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setViewRow(null)}
-                  className="rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
                   Close
                 </button>
