@@ -300,16 +300,26 @@ body {
   border-color: var(--border-subtle);
 }
 
-/* Consistent right-side spacing for pill <select> dropdown chevrons */
-select.rounded-full {
+/* Consistent right-side spacing for all <select> dropdown chevrons */
+select {
   appearance: none;
   -webkit-appearance: none;
-  padding-left: 0.75rem;
-  padding-right: 1.85rem;
+  padding-right: 2rem;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.72rem;
+}
+
+select.rounded-full {
+  padding-left: 0.75rem;
+  padding-right: 1.85rem;
   background-position: right 0.6rem center;
   background-size: 0.7rem;
+}
+
+[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 }
 
 /* Semantic pill colors matching PHP style.css tokens in dark mode */
