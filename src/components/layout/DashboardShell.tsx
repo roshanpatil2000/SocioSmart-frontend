@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  clearSession,
   getStoredUser,
   getToken,
+  logout,
+  PORTAL_META,
+  type PortalKey,
   type UserProfile,
 } from '@/lib/auth';
 import { getDashboardRoute, ROLES } from '@/lib/constants';
@@ -115,11 +117,13 @@ function getHeaderRoleBadge(role: string, roleTitle: string): string {
 interface DashboardShellProps {
   children: ReactNode;
   requiredRoles?: string[];
+  requiredPortal?: PortalKey;
 }
 
 export function DashboardShell({
   children,
   requiredRoles,
+  requiredPortal,
 }: DashboardShellProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -143,12 +147,18 @@ export function DashboardShell({
       return;
     }
 
-    if (
-      requiredRoles &&
-      requiredRoles.length > 0 &&
-      storedUser.role !== ROLES.SUPER_ADMIN &&
-      !requiredRoles.includes(storedUser.role)
-    ) {
+    const hasPortalAccess =
+      !requiredPortal ||
+      storedUser.role === ROLES.SUPER_ADMIN ||
+      (storedUser.availablePortals ?? []).includes(requiredPortal);
+
+    const hasRoleAccess =
+      !requiredRoles ||
+      requiredRoles.length === 0 ||
+      storedUser.role === ROLES.SUPER_ADMIN ||
+      requiredRoles.includes(storedUser.role);
+
+    if (!hasPortalAccess || !hasRoleAccess) {
       router.replace(getDashboardRoute(storedUser.role));
       return;
     }
@@ -162,7 +172,7 @@ export function DashboardShell({
     document.documentElement.setAttribute('data-theme', savedTheme);
     setSidebarCollapsed(localStorage.getItem('sm_sidebar_collapsed') === 'true');
     setIsReady(true);
-  }, [router, requiredRoles]);
+  }, [router, requiredRoles, requiredPortal]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -192,8 +202,8 @@ export function DashboardShell({
     });
   }
 
-  function handleSignOut() {
-    clearSession();
+  async function handleSignOut() {
+    await logout();
     router.replace('/login');
   }
 
@@ -205,11 +215,20 @@ export function DashboardShell({
     );
   }
 
-  const navItems = NAV_BY_ROLE[user.role] ?? [];
-  const sectionTitle = NAV_SECTION_TITLE[user.role] ?? 'Navigation';
+  const activePortalRole = pathname.startsWith('/resident')
+    ? ROLES.RESIDENT
+    : pathname.startsWith('/chairman')
+      ? ROLES.BLOCK_CHAIRMAN
+      : user.role;
+  const navItems = NAV_BY_ROLE[activePortalRole] ?? NAV_BY_ROLE[user.role] ?? [];
+  const sectionTitle =
+    NAV_SECTION_TITLE[activePortalRole] ??
+    NAV_SECTION_TITLE[user.role] ??
+    'Navigation';
   const roleBadge = getHeaderRoleBadge(user.role, user.roleTitle);
   const isSuperAdmin = user.role === ROLES.SUPER_ADMIN;
-  const isChairman = user.role === ROLES.BLOCK_CHAIRMAN;
+  const isChairman = activePortalRole === ROLES.BLOCK_CHAIRMAN;
+  const availablePortals = user.availablePortals ?? [];
   const initial = (user.name?.trim()?.[0] ?? 'U').toUpperCase();
 
   return (
@@ -625,9 +644,35 @@ export function DashboardShell({
                     />
                     <span>My Profile</span>
                   </Link>
+                  {availablePortals.length > 1 && (
+                    <>
+                      <div className="my-1.5 h-px bg-slate-200" />
+                      <div className="px-4 py-1 text-[0.65rem] font-bold uppercase tracking-wide text-slate-400">
+                        Switch Portal
+                      </div>
+                      {availablePortals.map((portalKey) => {
+                        const meta = PORTAL_META[portalKey];
+                        return (
+                          <Link
+                            key={portalKey}
+                            href={meta.href}
+                            onClick={() => setProfileOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-1.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-[#0f766e]"
+                          >
+                            <i
+                              aria-hidden="true"
+                              className={`fi ${meta.icon} text-xs leading-none`}
+                            />
+                            <span>{meta.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </>
+                  )}
+                  <div className="my-1.5 h-px bg-slate-200" />
                   <button
                     type="button"
-                    onClick={handleSignOut}
+                    onClick={() => void handleSignOut()}
                     className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
                   >
                     <i

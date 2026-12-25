@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiError } from '@/lib/api';
 import { login, saveSession } from '@/lib/auth';
-import { getDashboardRoute } from '@/lib/constants';
+import { getDashboardRoute, ROLES } from '@/lib/constants';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,7 +26,12 @@ export default function LoginPage() {
     try {
       const session = await login(identifier, password);
       saveSession(session);
-      router.push(getDashboardRoute(session.user.role));
+      const portals = session.user.availablePortals ?? [];
+      if (session.user.role !== ROLES.SUPER_ADMIN && portals.length > 1) {
+        router.push('/select-portal');
+      } else {
+        router.push(getDashboardRoute(session.user.role));
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
