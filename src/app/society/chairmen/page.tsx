@@ -1,11 +1,8 @@
-import { ComingSoon } from '@/components/common/ComingSoon';
+import { ChairmenManager } from '@/components/society/ChairmenManager';
+
+// Client-side auth guard in SocietyLayout defers rendering this segment until session check finishes.
 export const instant = false;
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Chairmen — Coming Soon"
-      backHref="/society"
-      backLabel="Back to Dashboard"
-    />
-  );
+
+export default function SocietyChairmenPage() {
+  return <ChairmenManager />;
 }
