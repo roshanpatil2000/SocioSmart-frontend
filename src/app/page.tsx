@@ -1,4 +1,8 @@
 import Link from 'next/link';
+import {
+  BackToTopButton,
+  BrandScrollTopLink,
+} from '@/components/landing/BackToTop';
 import { FaqAccordion } from '@/components/landing/FaqAccordion';
 import { RequestDemoButton } from '@/components/landing/RequestDemoButton';
 
@@ -125,7 +129,7 @@ export default function LandingPage() {
     <div className="min-h-screen bg-[#f4f5f7] text-[#1e293b]">
       {/* 1. Navigation Header */}
       <header className="sticky top-0 z-50 flex items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 py-3.5 backdrop-blur-md transition-colors md:px-7">
-        <Link href="/" className="flex items-center gap-2.5">
+        <BrandScrollTopLink>
           <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0f766e] text-[1.05rem] font-bold text-white">
             S
           </div>
@@ -137,7 +141,7 @@ export default function LandingPage() {
               Society ERP
             </span>
           </div>
-        </Link>
+        </BrandScrollTopLink>
 
         <ul className="hidden items-center gap-6 lg:flex">
           <li>
@@ -657,6 +661,7 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+      <BackToTopButton />
     </div>
   );
 }
