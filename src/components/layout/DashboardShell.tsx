@@ -225,7 +225,7 @@ export function DashboardShell({
 
       {/* Sidebar matching active theme */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-slate-200 bg-white text-slate-600 transition-all duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen shrink-0 flex-col border-r border-slate-200 bg-white text-slate-600 transition-all duration-200 lg:sticky lg:top-0 lg:translate-x-0 ${
           sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[254px]'
         } w-[254px] ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
@@ -458,7 +458,7 @@ export function DashboardShell({
         </nav>
 
         {/* Bottom Logout */}
-        <div className="border-t border-slate-200 p-3">
+        <div className="shrink-0 border-t border-slate-200 p-3">
           <button
             type="button"
             title="Logout"
