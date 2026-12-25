@@ -768,17 +768,23 @@ export function SocietiesTable() {
                       <div className="text-xs font-medium text-slate-500">
                         Office Phone
                       </div>
-                      <div className="mt-1 text-slate-800">
+                      <a
+                        href={`tel:${viewRow.contactNumber.replace(/\s+/g, '')}`}
+                        className="mt-1 inline-block font-medium text-[#0f766e] hover:underline"
+                      >
                         {viewRow.contactNumber}
-                      </div>
+                      </a>
                     </div>
                     <div>
                       <div className="text-xs font-medium text-slate-500">
                         Official Email
                       </div>
-                      <div className="mt-1 break-all text-slate-800">
+                      <a
+                        href={`mailto:${viewRow.email}`}
+                        className="mt-1 inline-block break-all font-medium text-[#0f766e] hover:underline"
+                      >
                         {viewRow.email}
-                      </div>
+                      </a>
                     </div>
                   </div>
                 </div>
@@ -798,17 +804,31 @@ export function SocietiesTable() {
                       <div className="text-xs font-medium text-slate-500">
                         Admin Login Phone
                       </div>
-                      <div className="mt-1 text-slate-800">
-                        {viewRow.admin?.phone || '—'}
-                      </div>
+                      {viewRow.admin?.phone ? (
+                        <a
+                          href={`tel:${viewRow.admin.phone.replace(/\s+/g, '')}`}
+                          className="mt-1 inline-block font-medium text-[#0f766e] hover:underline"
+                        >
+                          {viewRow.admin.phone}
+                        </a>
+                      ) : (
+                        <div className="mt-1 text-slate-800">—</div>
+                      )}
                     </div>
                     <div>
                       <div className="text-xs font-medium text-slate-500">
                         Admin Login Email
                       </div>
-                      <div className="mt-1 break-all text-slate-800">
-                        {viewRow.admin?.email || '—'}
-                      </div>
+                      {viewRow.admin?.email ? (
+                        <a
+                          href={`mailto:${viewRow.admin.email}`}
+                          className="mt-1 inline-block break-all font-medium text-[#0f766e] hover:underline"
+                        >
+                          {viewRow.admin.email}
+                        </a>
+                      ) : (
+                        <div className="mt-1 text-slate-800">—</div>
+                      )}
                     </div>
                   </div>
                 </div>
