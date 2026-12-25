@@ -707,10 +707,6 @@ export function SocietiesTable() {
                   </div>
                   <div className="grid grid-cols-3 gap-3 text-center">
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3.5">
-                      <i
-                        aria-hidden="true"
-                        className="fi fi-rr-building mb-1.5 inline-block text-sm text-[#0f766e]"
-                      />
                       <div className="text-2xl font-extrabold leading-none text-slate-900">
                         {viewRow._count?.buildings ?? 0}
                       </div>
@@ -719,10 +715,6 @@ export function SocietiesTable() {
                       </div>
                     </div>
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3.5">
-                      <i
-                        aria-hidden="true"
-                        className="fi fi-rr-home mb-1.5 inline-block text-sm text-[#0f766e]"
-                      />
                       <div className="text-2xl font-extrabold leading-none text-slate-900">
                         {viewRow._count?.units ?? 0}
                       </div>
@@ -731,10 +723,6 @@ export function SocietiesTable() {
                       </div>
                     </div>
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3.5">
-                      <i
-                        aria-hidden="true"
-                        className="fi fi-rr-users mb-1.5 inline-block text-sm text-[#0f766e]"
-                      />
                       <div className="text-2xl font-extrabold leading-none text-slate-900">
                         {viewRow._count?.residents ?? 0}
                       </div>
@@ -752,36 +740,24 @@ export function SocietiesTable() {
                   </div>
                   <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                     <div>
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                        <i
-                          aria-hidden="true"
-                          className="fi fi-rr-document text-[11px] leading-none"
-                        />
-                        <span>Registration Number</span>
+                      <div className="text-xs font-medium text-slate-500">
+                        Registration Number
                       </div>
                       <div className="mt-1 font-medium text-slate-900">
                         {viewRow.registrationNo || '—'}
                       </div>
                     </div>
                     <div>
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                        <i
-                          aria-hidden="true"
-                          className="fi fi-rr-credit-card text-[11px] leading-none"
-                        />
-                        <span>Subscription Plan</span>
+                      <div className="text-xs font-medium text-slate-500">
+                        Subscription Plan
                       </div>
                       <div className="mt-1 font-medium text-[#0f766e]">
                         {viewRow.plan?.name ?? 'No plan assigned'}
                       </div>
                     </div>
                     <div className="sm:col-span-2">
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                        <i
-                          aria-hidden="true"
-                          className="fi fi-rr-marker text-[11px] leading-none"
-                        />
-                        <span>Official Address</span>
+                      <div className="text-xs font-medium text-slate-500">
+                        Official Address
                       </div>
                       <div className="mt-1 leading-relaxed text-slate-800">
                         {viewRow.address}, {viewRow.city}, {viewRow.state} -{' '}
@@ -789,24 +765,16 @@ export function SocietiesTable() {
                       </div>
                     </div>
                     <div>
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                        <i
-                          aria-hidden="true"
-                          className="fi fi-rr-phone-call text-[11px] leading-none"
-                        />
-                        <span>Office Phone</span>
+                      <div className="text-xs font-medium text-slate-500">
+                        Office Phone
                       </div>
                       <div className="mt-1 text-slate-800">
                         {viewRow.contactNumber}
                       </div>
                     </div>
                     <div>
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                        <i
-                          aria-hidden="true"
-                          className="fi fi-rr-envelope text-[11px] leading-none"
-                        />
-                        <span>Official Email</span>
+                      <div className="text-xs font-medium text-slate-500">
+                        Official Email
                       </div>
                       <div className="mt-1 break-all text-slate-800">
                         {viewRow.email}
@@ -817,44 +785,26 @@ export function SocietiesTable() {
 
                 {/* Assigned Administrator Card */}
                 <div className="rounded-xl border border-[#0f766e]/30 bg-[#0f766e]/5 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0f766e]/15 text-[#0f766e]">
-                        <i
-                          aria-hidden="true"
-                          className="fi fi-rr-user text-sm leading-none"
-                        />
-                      </span>
-                      <div>
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                          Assigned Administrator
-                        </div>
-                        <div className="text-sm font-bold text-[#0f766e]">
-                          {viewRow.admin?.name ?? 'No admin assigned'}
-                        </div>
-                      </div>
+                  <div className="pb-3">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Assigned Administrator
+                    </div>
+                    <div className="mt-0.5 text-sm font-bold text-[#0f766e]">
+                      {viewRow.admin?.name ?? 'No admin assigned'}
                     </div>
                   </div>
                   <div className="grid grid-cols-1 gap-3 border-t border-[#0f766e]/15 pt-3 text-sm sm:grid-cols-2">
                     <div>
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                        <i
-                          aria-hidden="true"
-                          className="fi fi-rr-phone-call text-[11px] leading-none"
-                        />
-                        <span>Admin Login Phone</span>
+                      <div className="text-xs font-medium text-slate-500">
+                        Admin Login Phone
                       </div>
                       <div className="mt-1 text-slate-800">
                         {viewRow.admin?.phone || '—'}
                       </div>
                     </div>
                     <div>
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                        <i
-                          aria-hidden="true"
-                          className="fi fi-rr-envelope text-[11px] leading-none"
-                        />
-                        <span>Admin Login Email</span>
+                      <div className="text-xs font-medium text-slate-500">
+                        Admin Login Email
                       </div>
                       <div className="mt-1 break-all text-slate-800">
                         {viewRow.admin?.email || '—'}
@@ -873,13 +823,9 @@ export function SocietiesTable() {
                     setViewRow(null);
                     openEditModal(target);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f766e] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0d655f]"
+                  className="rounded-lg bg-[#0f766e] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0d655f]"
                 >
-                  <i
-                    aria-hidden="true"
-                    className="fi fi-rr-edit text-[11px] leading-none"
-                  />
-                  <span>Edit Society</span>
+                  Edit Society
                 </button>
                 <button
                   type="button"
