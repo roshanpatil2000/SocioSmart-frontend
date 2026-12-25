@@ -12,6 +12,77 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  scroll-padding-top: 64px;
+}
+
+@keyframes sm-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sm-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: sm-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up-delay-1 {
+  animation: sm-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.animate-fade-up-delay-2 {
+  animation: sm-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.animate-fade-up-delay-3 {
+  animation: sm-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+.animate-pop-in {
+  animation: sm-pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hover-lift {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-up-delay-1,
+  .animate-fade-up-delay-2,
+  .animate-fade-up-delay-3,
+  .animate-pop-in {
+    animation: none;
+  }
+  .hover-lift:hover {
+    transform: none;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -29,8 +100,40 @@ body {
   background-color: #0f172a;
 }
 
+[data-theme="dark"] .text-\[\#1e293b\] {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .from-white.to-\[\#f4f6f8\] {
+  background-image: linear-gradient(to bottom, #0f172a, #162032);
+}
+
+[data-theme="dark"] .from-\[\#ecfdf5\].via-\[\#f4f9f8\].to-\[\#e6f4f1\] {
+  background-image: linear-gradient(to bottom right, #0f172a, #112a2e, #0f172a);
+}
+
+[data-theme="dark"] .bg-\[\#f0fdfa\] {
+  background-color: rgba(15, 118, 110, 0.22);
+}
+
+[data-theme="dark"] .border-\[\#99f6e4\] {
+  border-color: rgba(45, 212, 191, 0.35);
+}
+
+[data-theme="dark"] .bg-\[\#f5f3ff\] {
+  background-color: rgba(109, 40, 217, 0.22);
+}
+
 [data-theme="dark"] .bg-white {
   background-color: #1e293b;
+}
+
+[data-theme="dark"] header.bg-white\/80 {
+  background-color: rgba(30, 41, 59, 0.8);
+}
+
+[data-theme="dark"] .border-slate-200\/80 {
+  border-color: rgba(51, 65, 85, 0.8);
 }
 
 [data-theme="dark"] .bg-slate-50 {

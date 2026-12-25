@@ -166,12 +166,28 @@ export function DashboardShell({
     // Read session and saved theme from localStorage after mount to avoid hydration mismatches.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setUser(storedUser);
+    const storedTheme = localStorage.getItem('sm_theme');
     const savedTheme =
-      localStorage.getItem('sm_theme') === 'dark' ? 'dark' : 'light';
+      storedTheme === 'dark' || storedTheme === 'light'
+        ? storedTheme
+        : window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light';
     setTheme(savedTheme);
     document.documentElement.setAttribute('data-theme', savedTheme);
     setSidebarCollapsed(localStorage.getItem('sm_sidebar_collapsed') === 'true');
     setIsReady(true);
+
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    function handleSystemThemeChange(event: MediaQueryListEvent) {
+      const explicit = localStorage.getItem('sm_theme');
+      if (explicit === 'dark' || explicit === 'light') return;
+      const next = event.matches ? 'dark' : 'light';
+      setTheme(next);
+      document.documentElement.setAttribute('data-theme', next);
+    }
+    media.addEventListener('change', handleSystemThemeChange);
+    return () => media.removeEventListener('change', handleSystemThemeChange);
   }, [router, requiredRoles, requiredPortal]);
 
   useEffect(() => {
@@ -500,7 +516,7 @@ export function DashboardShell({
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 backdrop-blur-md transition-colors lg:px-6">
           <div className="flex items-center gap-3">
             {/* Mobile Drawer Toggle */}
             <button

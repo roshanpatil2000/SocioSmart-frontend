@@ -132,7 +132,7 @@ export function RequestDemoButton({
             onClick={closeModal}
           >
             <div
-              className="relative max-h-[calc(100vh-2rem)] w-full max-w-[480px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 text-left shadow-xl"
+              className="animate-pop-in relative max-h-[calc(100vh-2rem)] w-full max-w-[480px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 text-left shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -196,7 +196,7 @@ export function RequestDemoButton({
                     </div>
                   )}
 
-                  <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+                  <form onSubmit={handleSubmit} className="space-y-1.5" noValidate>
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-slate-700">
                         Your Full Name *
@@ -211,11 +211,9 @@ export function RequestDemoButton({
                         placeholder="e.g. Ramesh Sharma"
                         className={inputClass('contactPerson')}
                       />
-                      {fieldErrors.contactPerson && (
-                        <p className="mt-1 text-xs text-red-600">
-                          {fieldErrors.contactPerson}
-                        </p>
-                      )}
+                      <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                        {fieldErrors.contactPerson ?? ''}
+                      </p>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -233,11 +231,9 @@ export function RequestDemoButton({
                           placeholder="e.g. Royal Palms CHS"
                           className={inputClass('societyName')}
                         />
-                        {fieldErrors.societyName && (
-                          <p className="mt-1 text-xs text-red-600">
-                            {fieldErrors.societyName}
-                          </p>
-                        )}
+                        <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                          {fieldErrors.societyName ?? ''}
+                        </p>
                       </div>
                       <div>
                         <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -253,11 +249,9 @@ export function RequestDemoButton({
                           placeholder="e.g. Mumbai"
                           className={inputClass('city')}
                         />
-                        {fieldErrors.city && (
-                          <p className="mt-1 text-xs text-red-600">
-                            {fieldErrors.city}
-                          </p>
-                        )}
+                        <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                          {fieldErrors.city ?? ''}
+                        </p>
                       </div>
                     </div>
 
@@ -277,11 +271,9 @@ export function RequestDemoButton({
                           placeholder="e.g. 150"
                           className={inputClass('unitsCount')}
                         />
-                        {fieldErrors.unitsCount && (
-                          <p className="mt-1 text-xs text-red-600">
-                            {fieldErrors.unitsCount}
-                          </p>
-                        )}
+                        <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                          {fieldErrors.unitsCount ?? ''}
+                        </p>
                       </div>
                       <div>
                         <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -299,11 +291,9 @@ export function RequestDemoButton({
                           placeholder="9800000000"
                           className={inputClass('phone')}
                         />
-                        {fieldErrors.phone && (
-                          <p className="mt-1 text-xs text-red-600">
-                            {fieldErrors.phone}
-                          </p>
-                        )}
+                        <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                          {fieldErrors.phone ?? ''}
+                        </p>
                       </div>
                     </div>
 
@@ -321,11 +311,9 @@ export function RequestDemoButton({
                         placeholder="admin@society.com"
                         className={inputClass('email')}
                       />
-                      {fieldErrors.email && (
-                        <p className="mt-1 text-xs text-red-600">
-                          {fieldErrors.email}
-                        </p>
-                      )}
+                      <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                        {fieldErrors.email ?? ''}
+                      </p>
                     </div>
 
                     <div>
@@ -342,11 +330,9 @@ export function RequestDemoButton({
                         placeholder="Tell us about your society requirements"
                         className={inputClass('message')}
                       />
-                      {fieldErrors.message && (
-                        <p className="mt-1 text-xs text-red-600">
-                          {fieldErrors.message}
-                        </p>
-                      )}
+                      <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                        {fieldErrors.message ?? ''}
+                      </p>
                     </div>
 
                     <button
