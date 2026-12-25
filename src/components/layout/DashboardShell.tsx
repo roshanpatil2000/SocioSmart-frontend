@@ -135,7 +135,7 @@ export function DashboardShell({
     pathname.startsWith('/society') ? '/society' : null,
   );
   const [profileOpen, setProfileOpen] = useState(false);
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [themePref, setThemePref] = useState<'light' | 'dark' | 'system'>('system');
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -167,14 +167,16 @@ export function DashboardShell({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setUser(storedUser);
     const storedTheme = localStorage.getItem('sm_theme');
-    const savedTheme =
-      storedTheme === 'dark' || storedTheme === 'light'
-        ? storedTheme
-        : window.matchMedia('(prefers-color-scheme: dark)').matches
+    const pref: 'light' | 'dark' | 'system' =
+      storedTheme === 'dark' || storedTheme === 'light' ? storedTheme : 'system';
+    const resolvedTheme =
+      pref === 'system'
+        ? window.matchMedia('(prefers-color-scheme: dark)').matches
           ? 'dark'
-          : 'light';
-    setTheme(savedTheme);
-    document.documentElement.setAttribute('data-theme', savedTheme);
+          : 'light'
+        : pref;
+    setThemePref(pref);
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
     setSidebarCollapsed(localStorage.getItem('sm_sidebar_collapsed') === 'true');
     setIsReady(true);
 
@@ -182,9 +184,10 @@ export function DashboardShell({
     function handleSystemThemeChange(event: MediaQueryListEvent) {
       const explicit = localStorage.getItem('sm_theme');
       if (explicit === 'dark' || explicit === 'light') return;
-      const next = event.matches ? 'dark' : 'light';
-      setTheme(next);
-      document.documentElement.setAttribute('data-theme', next);
+      document.documentElement.setAttribute(
+        'data-theme',
+        event.matches ? 'dark' : 'light',
+      );
     }
     media.addEventListener('change', handleSystemThemeChange);
     return () => media.removeEventListener('change', handleSystemThemeChange);
@@ -204,10 +207,26 @@ export function DashboardShell({
   }, []);
 
   function handleToggleTheme() {
-    const nextTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(nextTheme);
-    localStorage.setItem('sm_theme', nextTheme);
-    document.documentElement.setAttribute('data-theme', nextTheme);
+    const nextPref: 'light' | 'dark' | 'system' =
+      themePref === 'system'
+        ? 'light'
+        : themePref === 'light'
+          ? 'dark'
+          : 'system';
+    setThemePref(nextPref);
+    if (nextPref === 'system') {
+      localStorage.removeItem('sm_theme');
+      const systemDark = window.matchMedia(
+        '(prefers-color-scheme: dark)',
+      ).matches;
+      document.documentElement.setAttribute(
+        'data-theme',
+        systemDark ? 'dark' : 'light',
+      );
+    } else {
+      localStorage.setItem('sm_theme', nextPref);
+      document.documentElement.setAttribute('data-theme', nextPref);
+    }
   }
 
   function handleToggleSidebarCollapse() {
@@ -581,22 +600,28 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Theme Mode Toggler */}
+            {/* Theme Mode Toggler (cycles System → Light → Dark) */}
             <button
               type="button"
               onClick={handleToggleTheme}
-              aria-label="Toggle theme"
+              aria-label={`Theme mode: ${themePref}`}
               title={
-                theme === 'light'
-                  ? 'Switch to dark mode'
-                  : 'Switch to light mode'
+                themePref === 'system'
+                  ? 'Theme: System (click for Light)'
+                  : themePref === 'light'
+                    ? 'Theme: Light (click for Dark)'
+                    : 'Theme: Dark (click for System)'
               }
               className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
             >
               <i
                 aria-hidden="true"
                 className={`fi ${
-                  theme === 'light' ? 'fi-rr-moon' : 'fi-rr-sun'
+                  themePref === 'system'
+                    ? 'fi-rr-computer'
+                    : themePref === 'light'
+                      ? 'fi-rr-sun'
+                      : 'fi-rr-moon'
                 } text-[0.95rem] leading-none`}
               />
             </button>
