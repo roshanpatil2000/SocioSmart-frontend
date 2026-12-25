@@ -166,8 +166,13 @@ export function DashboardShell({
     // Read session and saved theme from localStorage after mount to avoid hydration mismatches.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setUser(storedUser);
+    const storedTheme = localStorage.getItem('sm_theme');
     const savedTheme =
-      localStorage.getItem('sm_theme') === 'dark' ? 'dark' : 'light';
+      storedTheme === 'dark' || storedTheme === 'light'
+        ? storedTheme
+        : window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light';
     setTheme(savedTheme);
     document.documentElement.setAttribute('data-theme', savedTheme);
     setSidebarCollapsed(localStorage.getItem('sm_sidebar_collapsed') === 'true');
