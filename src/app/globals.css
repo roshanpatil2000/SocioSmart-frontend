@@ -132,6 +132,24 @@ body {
   line-height: 1.4;
 }
 
+/* Center Flaticon close icons inside all modal close buttons */
+button[aria-label="Close modal"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  line-height: 1;
+}
+
+button[aria-label="Close modal"] > i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
 /* Dark theme overrides matching PHP style.css ([data-theme="dark"]) */
 [data-theme="dark"] {
   --bg-body: #0b1017;
