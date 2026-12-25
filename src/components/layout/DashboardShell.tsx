@@ -108,6 +108,7 @@ export function DashboardShell({
   const [isReady, setIsReady] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -129,9 +130,13 @@ export function DashboardShell({
       return;
     }
 
-    // Read session from localStorage after mount to avoid hydration mismatches.
+    // Read session and saved theme from localStorage after mount to avoid hydration mismatches.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setUser(storedUser);
+    const savedTheme =
+      localStorage.getItem('sm_theme') === 'dark' ? 'dark' : 'light';
+    setTheme(savedTheme);
+    document.documentElement.setAttribute('data-theme', savedTheme);
     setIsReady(true);
   }, [router, requiredRoles]);
 
@@ -147,6 +152,13 @@ export function DashboardShell({
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
+
+  function handleToggleTheme() {
+    const nextTheme = theme === 'light' ? 'dark' : 'light';
+    setTheme(nextTheme);
+    localStorage.setItem('sm_theme', nextTheme);
+    document.documentElement.setAttribute('data-theme', nextTheme);
+  }
 
   function handleSignOut() {
     clearSession();
@@ -364,6 +376,26 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Theme Mode Toggler */}
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label="Toggle theme"
+              title={
+                theme === 'light'
+                  ? 'Switch to dark mode'
+                  : 'Switch to light mode'
+              }
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+            >
+              <i
+                aria-hidden="true"
+                className={`fi ${
+                  theme === 'light' ? 'fi-rr-moon' : 'fi-rr-sun'
+                } text-[0.95rem] leading-none`}
+              />
+            </button>
+
             {/* Notification Bell */}
             <button
               type="button"
