@@ -167,6 +167,8 @@ export function DashboardShell({
     // Read session and saved theme from localStorage after mount to avoid hydration mismatches.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setUser(storedUser);
+    setProfileOpen(false);
+    setMobileOpen(false);
     const storedTheme = localStorage.getItem('sm_theme');
     const pref: 'light' | 'dark' | 'system' =
       storedTheme === 'dark' || storedTheme === 'light' ? storedTheme : 'system';
@@ -239,6 +241,8 @@ export function DashboardShell({
   }
 
   async function handleSignOut() {
+    setProfileOpen(false);
+    setMobileOpen(false);
     await logout();
     router.replace('/login');
   }
