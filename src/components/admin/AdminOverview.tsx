@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { RevenueChart } from '@/components/admin/RevenueChart';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -243,78 +244,9 @@ export function AdminOverview() {
         </div>
       </div>
 
-      {/* Live Demo Leads & Audit Feed Row */}
+      {/* Charts & Analytics Row (matching PHP admin/dashboard.php) */}
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* Recent Demo Inquiries (2/3 width) */}
-        <div className="rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <i
-                aria-hidden="true"
-                className="fi fi-rr-phone-call text-base leading-none text-[#0f766e]"
-              />
-              <span>Recent Demo Inquiries</span>
-            </div>
-            <Link
-              href="/admin/demo-requests"
-              className="text-xs font-semibold text-[#0f766e] hover:underline"
-            >
-              View All &rarr;
-            </Link>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-4 py-2.5">Society</th>
-                  <th className="px-4 py-2.5">Contact</th>
-                  <th className="px-4 py-2.5">City</th>
-                  <th className="px-4 py-2.5">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {loading ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      className="px-4 py-8 text-center text-xs text-slate-500"
-                    >
-                      Loading inquiries...
-                    </td>
-                  </tr>
-                ) : leads.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      className="px-4 py-8 text-center text-xs text-slate-500"
-                    >
-                      No demo inquiries yet.
-                    </td>
-                  </tr>
-                ) : (
-                  leads.slice(0, 5).map((lead) => (
-                    <tr key={lead.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-2.5 font-semibold text-slate-900">
-                        {lead.societyName}
-                      </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-600">
-                        {lead.contactPerson}
-                      </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-600">
-                        {lead.city ?? '—'}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-slate-700">
-                          {lead.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <RevenueChart />
 
         {/* Audit & Security Logs Feed (1/3 width) */}
         <div className="flex flex-col rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
