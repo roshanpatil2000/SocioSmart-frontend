@@ -166,8 +166,9 @@ export function PlansManager() {
 
   const [societySearch, setSocietySearch] = useState('');
 
-  // Plan View / Edit / Toggle modals
+  // Plan View / Edit / Toggle / Assigned Societies modals
   const [viewPlan, setViewPlan] = useState<PlanRow | null>(null);
+  const [viewSocietiesPlan, setViewSocietiesPlan] = useState<PlanRow | null>(null);
   const [editPlanOpen, setEditPlanOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PlanRow | null>(null);
   const [togglePlanTarget, setTogglePlanTarget] = useState<PlanRow | null>(null);
@@ -392,9 +393,13 @@ export function PlansManager() {
     return String(monthly * months);
   }
 
-  function openManageSubscriptionModal(society?: SocietySubscriptionRow) {
+  function openManageSubscriptionModal(
+    society?: SocietySubscriptionRow,
+    preselectedPlan?: PlanRow,
+  ) {
     const enabledPlans = plans.filter((p) => p.isEnabled);
     const defaultPlan =
+      (preselectedPlan && preselectedPlan.isEnabled ? preselectedPlan : undefined) ??
       (society?.plan ? enabledPlans.find((p) => p.id === society.plan?.id) : undefined) ??
       enabledPlans[0];
     const start = society?.startDate ? society.startDate.slice(0, 10) : todayIso();
@@ -715,16 +720,24 @@ export function PlansManager() {
                       <button
                         type="button"
                         onClick={() => setViewPlan(plan)}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                       >
-                        View
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-info text-[11px] leading-none"
+                        />
+                        <span>View</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => openEditPlanModal(plan)}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                       >
-                        Edit
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-edit text-[11px] leading-none"
+                        />
+                        <span>Edit</span>
                       </button>
                       <button
                         type="button"
@@ -736,6 +749,50 @@ export function PlansManager() {
                         {isEnabled ? 'Disable' : 'Enable'}
                       </button>
                     </div>
+
+                    {/* Active Assigned Societies Box (PHP parity) */}
+                    {(() => {
+                      const assignedCount =
+                        plan._count?.societies ??
+                        plan.societies?.length ??
+                        societies.filter((s) => s.plan?.id === plan.id).length;
+                      return (
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
+                          <div>
+                            <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                              Active Assigned Societies:
+                            </div>
+                            <div className="text-sm font-bold text-slate-900">
+                              {assignedCount}{' '}
+                              {assignedCount === 1 ? 'Society' : 'Societies'}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setViewSocietiesPlan(plan)}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                            >
+                              <i
+                                aria-hidden="true"
+                                className="fi fi-rr-users text-[10px] leading-none"
+                              />
+                              <span>View ({assignedCount})</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!isEnabled || societies.length === 0}
+                              onClick={() =>
+                                openManageSubscriptionModal(undefined, plan)
+                              }
+                              className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Assign
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               );
@@ -1513,6 +1570,112 @@ export function PlansManager() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* VIEW ASSIGNED SOCIETIES MODAL */}
+      {viewSocietiesPlan &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+            onClick={() => setViewSocietiesPlan(null)}
+          >
+            <div
+              className="animate-pop-in relative max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">
+                    Assigned Societies — {viewSocietiesPlan.name}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Societies currently assigned to this subscription tier.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setViewSocietiesPlan(null)}
+                  aria-label="Close modal"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <i className="fi fi-rr-cross-small text-xl leading-none" />
+                </button>
+              </div>
+              <div className="px-6 py-5">
+                {(() => {
+                  const list =
+                    viewSocietiesPlan.societies ??
+                    societies
+                      .filter((s) => s.plan?.id === viewSocietiesPlan.id)
+                      .map((s) => ({
+                        id: s.id,
+                        name: s.name,
+                        code: s.code,
+                        status: s.status,
+                      }));
+                  if (list.length === 0) {
+                    return (
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">
+                        No societies are currently assigned to{' '}
+                        <strong>{viewSocietiesPlan.name}</strong>.
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50">
+                      {list.map((soc) => (
+                        <div
+                          key={soc.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                        >
+                          <div>
+                            <div className="font-semibold text-slate-900">
+                              {soc.name}
+                            </div>
+                            <div className="font-mono text-xs text-slate-500">
+                              {soc.code}
+                            </div>
+                          </div>
+                          <span
+                            className={`rounded-full border border-transparent px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                              soc.status === 'active'
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {soc.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+              <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-6 py-3.5">
+                {viewSocietiesPlan.isEnabled && societies.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const plan = viewSocietiesPlan;
+                      setViewSocietiesPlan(null);
+                      openManageSubscriptionModal(undefined, plan);
+                    }}
+                    className="rounded-md bg-[#0f766e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0d655f]"
+                  >
+                    Assign Society
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setViewSocietiesPlan(null)}
+                  className="rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>,
           document.body,
