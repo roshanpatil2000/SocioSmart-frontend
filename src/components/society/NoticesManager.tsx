@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  FILTER_SELECT_CLASS,
   PaginationBar,
   SortableHeader,
-  TableSearchInput,
+  TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -338,56 +339,67 @@ export function NoticesManager() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <TableSearchInput
-          value={search}
-          onChange={(v) => {
-            setSearch(v);
-            table.setPage(1);
-          }}
-          placeholder="Search title, content, author..."
-        />
-
-        {isSuperAdmin && (
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <span className="font-medium">Society:</span>
-            <select
-              value={selectedSocietyId}
-              onChange={(e) => {
-                const next = e.target.value;
-                setSelectedSocietyId(next);
-                void loadSocietyData(next);
-              }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-            >
-              {societies.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.code})
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <span className="font-medium">Priority:</span>
-          <select
-            value={filterPriority}
-            onChange={(e) => {
-              setFilterPriority(e.target.value);
-              table.setPage(1);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-          >
-            <option value="">All</option>
-            {PRIORITY_OPTIONS.map((p) => (
-              <option key={p} value={p} className="capitalize">
-                {p}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <TableFilterBar
+        searchLabel="Search Notice"
+        searchValue={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          table.setPage(1);
+        }}
+        searchPlaceholder="Search title, content, author..."
+        hasFilters={Boolean(search.trim() || filterPriority)}
+        onReset={() => {
+          setSearch('');
+          setFilterPriority('');
+          table.setPage(1);
+        }}
+        fields={[
+          ...(isSuperAdmin
+            ? [
+                {
+                  label: 'Society',
+                  control: (
+                    <select
+                      value={selectedSocietyId}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setSelectedSocietyId(next);
+                        void loadSocietyData(next);
+                      }}
+                      className={FILTER_SELECT_CLASS}
+                    >
+                      {societies.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} ({s.code})
+                        </option>
+                      ))}
+                    </select>
+                  ),
+                },
+              ]
+            : []),
+          {
+            label: 'Priority',
+            control: (
+              <select
+                value={filterPriority}
+                onChange={(e) => {
+                  setFilterPriority(e.target.value);
+                  table.setPage(1);
+                }}
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="">All Priorities</option>
+                {PRIORITY_OPTIONS.map((p) => (
+                  <option key={p} value={p} className="capitalize">
+                    {p}
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+        ]}
+      />
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  FILTER_SELECT_CLASS,
   PaginationBar,
   SortableHeader,
-  TableSearchInput,
+  TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -495,34 +496,43 @@ export function UnitsManager() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <TableSearchInput
-          value={search}
-          onChange={(v) => {
-            setSearch(v);
-            table.setPage(1);
-          }}
-          placeholder="Search unit #, wing, type..."
-        />
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <span className="font-medium">Status:</span>
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as 'all' | UnitStatus);
-              table.setPage(1);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-          >
-            <option value="all">All</option>
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt} value={opt} className="capitalize">
-                {opt}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <TableFilterBar
+        searchLabel="Search Unit"
+        searchValue={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          table.setPage(1);
+        }}
+        searchPlaceholder="Search unit #, wing, type..."
+        hasFilters={Boolean(search.trim() || statusFilter !== 'all')}
+        onReset={() => {
+          setSearch('');
+          setStatusFilter('all');
+          table.setPage(1);
+        }}
+        fields={[
+          {
+            label: 'Status',
+            control: (
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as 'all' | UnitStatus);
+                  table.setPage(1);
+                }}
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="all">All Statuses</option>
+                {STATUS_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt} className="capitalize">
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+        ]}
+      />
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
         <div className="max-h-[60vh] overflow-auto">

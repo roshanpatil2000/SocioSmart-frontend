@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import {
   PaginationBar,
   SortableHeader,
-  TableSearchInput,
+  TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -306,16 +306,20 @@ export function BuildingsManager() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <TableSearchInput
-          value={search}
-          onChange={(v) => {
-            setSearch(v);
-            table.setPage(1);
-          }}
-          placeholder="Search block name, description..."
-        />
-      </div>
+      <TableFilterBar
+        searchLabel="Search Block"
+        searchValue={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          table.setPage(1);
+        }}
+        searchPlaceholder="Search block name, description..."
+        hasFilters={Boolean(search.trim())}
+        onReset={() => {
+          setSearch('');
+          table.setPage(1);
+        }}
+      />
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
         <div className="max-h-[60vh] overflow-auto">
