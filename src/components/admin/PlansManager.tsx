@@ -22,6 +22,12 @@ interface PlanRow {
   description: string | null;
   price: string | number;
   priceYearly: string | number;
+  offerLabel: string | null;
+  offerPriceMonthly: string | number | null;
+  offerPriceYearly: string | number | null;
+  offerStartsAt: string | null;
+  offerEndsAt: string | null;
+  isOfferActive?: boolean;
   billingCycle: 'monthly' | 'yearly';
   maxUnits: number | null;
   maxBuildings: number | null;
@@ -120,6 +126,21 @@ function formatINR(value: string | number | null | undefined): string {
   return `₹ ${num.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
 
+function getDiscountPercent(
+  regular: string | number | null | undefined,
+  offer: string | number | null | undefined,
+): number | null {
+  const reg = Number(regular ?? 0);
+  const off = offer === null || offer === undefined || offer === '' ? null : Number(offer);
+  if (off === null || reg <= 0 || off >= reg || off < 0) return null;
+  return Math.round(((reg - off) / reg) * 100);
+}
+
+function toDateInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  return iso.slice(0, 10);
+}
+
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -180,6 +201,11 @@ export function PlansManager() {
   const [planDesc, setPlanDesc] = useState('');
   const [planPriceMonthly, setPlanPriceMonthly] = useState('0');
   const [planPriceYearly, setPlanPriceYearly] = useState('0');
+  const [planOfferLabel, setPlanOfferLabel] = useState('');
+  const [planOfferMonthly, setPlanOfferMonthly] = useState('');
+  const [planOfferYearly, setPlanOfferYearly] = useState('');
+  const [planOfferStart, setPlanOfferStart] = useState('');
+  const [planOfferEnd, setPlanOfferEnd] = useState('');
   const [planMaxUnits, setPlanMaxUnits] = useState('');
   const [planMaxBuildings, setPlanMaxBuildings] = useState('');
   const [planFeatures, setPlanFeatures] = useState('');
@@ -283,6 +309,11 @@ export function PlansManager() {
     setPlanDesc('');
     setPlanPriceMonthly('0');
     setPlanPriceYearly('0');
+    setPlanOfferLabel('');
+    setPlanOfferMonthly('');
+    setPlanOfferYearly('');
+    setPlanOfferStart('');
+    setPlanOfferEnd('');
     setPlanMaxUnits('');
     setPlanMaxBuildings('');
     setPlanFeatures('');
@@ -297,6 +328,19 @@ export function PlansManager() {
     setPlanDesc(plan.description ?? '');
     setPlanPriceMonthly(String(plan.price ?? 0));
     setPlanPriceYearly(String(plan.priceYearly ?? 0));
+    setPlanOfferLabel(plan.offerLabel ?? '');
+    setPlanOfferMonthly(
+      plan.offerPriceMonthly !== null && plan.offerPriceMonthly !== undefined
+        ? String(plan.offerPriceMonthly)
+        : '',
+    );
+    setPlanOfferYearly(
+      plan.offerPriceYearly !== null && plan.offerPriceYearly !== undefined
+        ? String(plan.offerPriceYearly)
+        : '',
+    );
+    setPlanOfferStart(toDateInput(plan.offerStartsAt));
+    setPlanOfferEnd(toDateInput(plan.offerEndsAt));
     setPlanMaxUnits(plan.maxUnits ? String(plan.maxUnits) : '');
     setPlanMaxBuildings(plan.maxBuildings ? String(plan.maxBuildings) : '');
     setPlanFeatures(parseFeatures(plan.features).join('\n'));
@@ -324,6 +368,15 @@ export function PlansManager() {
         description: planDesc.trim() || null,
         price: Number(planPriceMonthly) || 0,
         priceYearly: Number(planPriceYearly) || 0,
+        offerLabel: planOfferLabel.trim() || null,
+        offerPriceMonthly:
+          planOfferMonthly.trim() !== '' ? Number(planOfferMonthly) : null,
+        offerPriceYearly:
+          planOfferYearly.trim() !== '' ? Number(planOfferYearly) : null,
+        offerStartsAt: planOfferStart
+          ? `${planOfferStart}T00:00:00.000Z`
+          : null,
+        offerEndsAt: planOfferEnd ? `${planOfferEnd}T23:59:59.999Z` : null,
         maxUnits: planMaxUnits ? Number(planMaxUnits) : null,
         maxBuildings: planMaxBuildings ? Number(planMaxBuildings) : null,
         features: normalizedFeatures || null,
@@ -386,8 +439,20 @@ export function PlansManager() {
 
   function computeSuggestedPrice(plan: PlanRow | undefined, months: number): string {
     if (!plan) return '0';
-    const monthly = Number(plan.price ?? 0);
-    const yearly = Number(plan.priceYearly ?? 0);
+    const hasMonthlyOffer =
+      plan.isOfferActive &&
+      plan.offerPriceMonthly !== null &&
+      Number(plan.offerPriceMonthly) < Number(plan.price);
+    const hasYearlyOffer =
+      plan.isOfferActive &&
+      plan.offerPriceYearly !== null &&
+      Number(plan.offerPriceYearly) < Number(plan.priceYearly);
+    const monthly = hasMonthlyOffer
+      ? Number(plan.offerPriceMonthly)
+      : Number(plan.price ?? 0);
+    const yearly = hasYearlyOffer
+      ? Number(plan.offerPriceYearly)
+      : Number(plan.priceYearly ?? 0);
     if (months === 12) return String(yearly > 0 ? yearly : monthly * 12);
     if (months === 1) return String(monthly);
     return String(monthly * months);
@@ -633,21 +698,76 @@ export function PlansManager() {
 
                   {/* Card Body */}
                   <div className="flex-1 space-y-4 p-5">
-                    <div>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-extrabold text-slate-900">
-                          {formatINR(plan.price)}
-                        </span>
-                        <span className="text-sm text-slate-500">/ month</span>
-                      </div>
-                      <div className="mt-1 text-xs text-slate-500">
-                        or{' '}
-                        <strong className="text-slate-800">
-                          {formatINR(yearlyDisplay)}
-                        </strong>{' '}
-                        / year
-                      </div>
-                    </div>
+                    {(() => {
+                      const hasMonthlyOffer =
+                        Boolean(plan.isOfferActive) &&
+                        plan.offerPriceMonthly !== null &&
+                        Number(plan.offerPriceMonthly) < Number(plan.price);
+                      const hasYearlyOffer =
+                        Boolean(plan.isOfferActive) &&
+                        plan.offerPriceYearly !== null &&
+                        Number(plan.offerPriceYearly) < yearlyDisplay;
+                      const monthlyPct = hasMonthlyOffer
+                        ? getDiscountPercent(plan.price, plan.offerPriceMonthly)
+                        : null;
+                      const yearlyPct = hasYearlyOffer
+                        ? getDiscountPercent(yearlyDisplay, plan.offerPriceYearly)
+                        : null;
+                      const badgePct = monthlyPct ?? yearlyPct;
+
+                      return (
+                        <div>
+                          {plan.isOfferActive && (
+                            <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center rounded-full border border-transparent bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                                {plan.offerLabel || 'Special Offer'}
+                              </span>
+                              {badgePct !== null && (
+                                <span className="inline-flex items-center rounded-full border border-transparent bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-800">
+                                  {badgePct}% OFF
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <span className="text-3xl font-extrabold text-slate-900">
+                              {formatINR(
+                                hasMonthlyOffer
+                                  ? plan.offerPriceMonthly
+                                  : plan.price,
+                              )}
+                            </span>
+                            {hasMonthlyOffer && (
+                              <span className="text-sm font-medium text-slate-400 line-through">
+                                {formatINR(plan.price)}
+                              </span>
+                            )}
+                            <span className="text-sm text-slate-500">/ month</span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                            <span>or</span>
+                            <strong className="text-slate-800">
+                              {formatINR(
+                                hasYearlyOffer
+                                  ? plan.offerPriceYearly
+                                  : yearlyDisplay,
+                              )}
+                            </strong>
+                            {hasYearlyOffer && (
+                              <span className="text-slate-400 line-through">
+                                {formatINR(yearlyDisplay)}
+                              </span>
+                            )}
+                            <span>/ year</span>
+                          </div>
+                          {plan.isOfferActive && plan.offerEndsAt && (
+                            <div className="mt-1.5 text-[11px] font-medium text-amber-600">
+                              Valid till {formatDate(plan.offerEndsAt)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
                       <strong className="text-slate-900">Flexible Terms:</strong>{' '}
@@ -1084,16 +1204,62 @@ export function PlansManager() {
                 <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div>
                     <div className="text-xs text-slate-500">Monthly Price</div>
-                    <div className="text-lg font-bold text-slate-900">
-                      {formatINR(viewPlan.price)}
+                    <div className="flex flex-wrap items-baseline gap-1.5">
+                      <span className="text-lg font-bold text-slate-900">
+                        {formatINR(
+                          viewPlan.isOfferActive &&
+                            viewPlan.offerPriceMonthly !== null &&
+                            Number(viewPlan.offerPriceMonthly) <
+                              Number(viewPlan.price)
+                            ? viewPlan.offerPriceMonthly
+                            : viewPlan.price,
+                        )}
+                      </span>
+                      {viewPlan.isOfferActive &&
+                        viewPlan.offerPriceMonthly !== null &&
+                        Number(viewPlan.offerPriceMonthly) <
+                          Number(viewPlan.price) && (
+                          <span className="text-xs text-slate-400 line-through">
+                            {formatINR(viewPlan.price)}
+                          </span>
+                        )}
                     </div>
                   </div>
                   <div>
                     <div className="text-xs text-slate-500">Yearly Price</div>
-                    <div className="text-lg font-bold text-[#0f766e]">
-                      {formatINR(viewPlan.priceYearly)}
+                    <div className="flex flex-wrap items-baseline gap-1.5">
+                      <span className="text-lg font-bold text-[#0f766e]">
+                        {formatINR(
+                          viewPlan.isOfferActive &&
+                            viewPlan.offerPriceYearly !== null &&
+                            Number(viewPlan.offerPriceYearly) <
+                              Number(viewPlan.priceYearly)
+                            ? viewPlan.offerPriceYearly
+                            : viewPlan.priceYearly,
+                        )}
+                      </span>
+                      {viewPlan.isOfferActive &&
+                        viewPlan.offerPriceYearly !== null &&
+                        Number(viewPlan.offerPriceYearly) <
+                          Number(viewPlan.priceYearly) && (
+                          <span className="text-xs text-slate-400 line-through">
+                            {formatINR(viewPlan.priceYearly)}
+                          </span>
+                        )}
                     </div>
                   </div>
+                  {viewPlan.isOfferActive && (
+                    <div className="col-span-2 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-2.5 text-xs">
+                      <span className="rounded-full border border-transparent bg-amber-100 px-2.5 py-0.5 font-bold text-amber-800">
+                        {viewPlan.offerLabel || 'Special Offer'}
+                      </span>
+                      {viewPlan.offerEndsAt && (
+                        <span className="text-slate-500">
+                          Valid till {formatDate(viewPlan.offerEndsAt)}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {viewPlan.description && (
                   <p className="text-xs text-slate-600">
@@ -1299,6 +1465,109 @@ export function PlansManager() {
                   />
                 </div>
 
+                {/* Promotional Offer Section */}
+                <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-bold text-slate-900">
+                        Promotional Offer (Optional)
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        e.g. Black Friday Sale, Festive Season Offer
+                      </div>
+                    </div>
+                    {(planOfferLabel ||
+                      planOfferMonthly ||
+                      planOfferYearly ||
+                      planOfferStart ||
+                      planOfferEnd) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlanOfferLabel('');
+                          setPlanOfferMonthly('');
+                          setPlanOfferYearly('');
+                          setPlanOfferStart('');
+                          setPlanOfferEnd('');
+                        }}
+                        className="text-xs font-semibold text-red-600 hover:underline"
+                      >
+                        Clear Offer
+                      </button>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Offer Label
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={planOfferLabel}
+                      onChange={(e) => setPlanOfferLabel(e.target.value)}
+                      placeholder="e.g. Black Friday Sale"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Offer Monthly Price (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={planOfferMonthly}
+                        onChange={(e) => setPlanOfferMonthly(e.target.value)}
+                        placeholder="Optional discounted price"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Offer Yearly Price (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={planOfferYearly}
+                        onChange={(e) => setPlanOfferYearly(e.target.value)}
+                        placeholder="Optional discounted price"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Offer Start Date
+                      </label>
+                      <input
+                        type="date"
+                        value={planOfferStart}
+                        onChange={(e) => setPlanOfferStart(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Offer End Date
+                      </label>
+                      <input
+                        type="date"
+                        value={planOfferEnd}
+                        onChange={(e) => setPlanOfferEnd(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
@@ -1460,8 +1729,27 @@ export function PlansManager() {
                                 {p.name}
                               </div>
                               <div className="text-[11px] text-slate-500">
-                                {formatINR(p.price)} / mo
+                                {p.isOfferActive &&
+                                p.offerPriceMonthly !== null &&
+                                Number(p.offerPriceMonthly) < Number(p.price) ? (
+                                  <span>
+                                    <strong className="text-[#0f766e]">
+                                      {formatINR(p.offerPriceMonthly)}
+                                    </strong>{' '}
+                                    <span className="line-through">
+                                      {formatINR(p.price)}
+                                    </span>{' '}
+                                    / mo
+                                  </span>
+                                ) : (
+                                  <span>{formatINR(p.price)} / mo</span>
+                                )}
                               </div>
+                              {p.isOfferActive && (
+                                <div className="mt-1 inline-block rounded-full border border-transparent bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                  {p.offerLabel || 'Offer'}
+                                </div>
+                              )}
                               {!p.isEnabled && (
                                 <div className="mt-0.5 text-[10px] font-semibold text-red-600">
                                   DISABLED
