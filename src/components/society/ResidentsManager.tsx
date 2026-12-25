@@ -28,6 +28,13 @@ interface UnitOption {
   wing?: { id: number; name: string } | null;
 }
 
+interface UserOption {
+  id: number;
+  name: string;
+  email: string;
+  role: { name: string; displayName: string };
+}
+
 interface ResidentRow {
   id: number;
   societyId: number;
@@ -77,6 +84,7 @@ export function ResidentsManager() {
   const [buildings, setBuildings] = useState<BuildingOption[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = useState('');
   const [units, setUnits] = useState<UnitOption[]>([]);
+  const [users, setUsers] = useState<UserOption[]>([]);
   const [rows, setRows] = useState<ResidentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -143,16 +151,21 @@ export function ResidentsManager() {
       setError(null);
       try {
         const headers = getAuthHeaders();
-        const [bList, rList] = await Promise.all([
+        const [bList, rList, uOptions] = await Promise.all([
           apiRequest<BuildingOption[]>(`/buildings?societyId=${socId}`, {
             headers,
           }),
           apiRequest<ResidentRow[]>(`/residents?societyId=${socId}`, {
             headers,
           }),
+          apiRequest<UserOption[]>(`/users?societyId=${socId}&status=active`, {
+            headers,
+          }),
         ]);
         setBuildings(bList);
         setRows(rList);
+        setUsers(uOptions);
+        setUserIdInput(uOptions[0] ? String(uOptions[0].id) : '');
         const uList = await fetchUnitsForBuildings(bList);
         setUnits(uList);
         setUnitIdInput(uList[0] ? String(uList[0].id) : '');
@@ -188,17 +201,23 @@ export function ResidentsManager() {
             setLoading(false);
             return;
           }
-          const [bList, rList] = await Promise.all([
+          const [bList, rList, uOptions] = await Promise.all([
             apiRequest<BuildingOption[]>(`/buildings?societyId=${firstSocId}`, {
               headers,
             }),
             apiRequest<ResidentRow[]>(`/residents?societyId=${firstSocId}`, {
               headers,
             }),
+            apiRequest<UserOption[]>(
+              `/users?societyId=${firstSocId}&status=active`,
+              { headers },
+            ),
           ]);
           if (!active) return;
           setBuildings(bList);
           setRows(rList);
+          setUsers(uOptions);
+          setUserIdInput(uOptions[0] ? String(uOptions[0].id) : '');
           const unitResults = await Promise.all(
             bList.map((b) =>
               apiRequest<UnitOption[]>(`/units?buildingId=${b.id}`, {
@@ -225,11 +244,14 @@ export function ResidentsManager() {
       Promise.all([
         apiRequest<BuildingOption[]>('/buildings', { headers }),
         apiRequest<ResidentRow[]>('/residents', { headers }),
+        apiRequest<UserOption[]>('/users?status=active', { headers }),
       ])
-        .then(async ([bList, rList]) => {
+        .then(async ([bList, rList, uOptions]) => {
           if (!active) return;
           setBuildings(bList);
           setRows(rList);
+          setUsers(uOptions);
+          setUserIdInput(uOptions[0] ? String(uOptions[0].id) : '');
           const unitResults = await Promise.all(
             bList.map((b) =>
               apiRequest<UnitOption[]>(`/units?buildingId=${b.id}`, {
@@ -320,7 +342,7 @@ export function ResidentsManager() {
 
   function openLinkModal() {
     setFormError(null);
-    setUserIdInput('');
+    setUserIdInput(users[0] ? String(users[0].id) : '');
     setOccupancyType('owner');
     setIsPrimary(true);
     if (!unitIdInput && units[0]) {
@@ -591,20 +613,24 @@ export function ResidentsManager() {
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    User ID
+                    User
                   </label>
-                  <input
-                    type="number"
-                    min={1}
-                    required
+                  <select
                     value={userIdInput}
                     onChange={(e) => setUserIdInput(e.target.value)}
-                    placeholder="e.g. 3"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                  />
-                  <p className="mt-1 text-xs text-slate-500">
-                    Enter an existing user ID from this society.
-                  </p>
+                    required
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  >
+                    {users.length === 0 ? (
+                      <option value="">No active users found</option>
+                    ) : (
+                      users.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name} — {u.email} ({u.role.displayName})
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
 
                 <div>

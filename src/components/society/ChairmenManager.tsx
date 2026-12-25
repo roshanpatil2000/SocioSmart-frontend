@@ -24,6 +24,13 @@ interface WingOption {
   name: string;
 }
 
+interface UserOption {
+  id: number;
+  name: string;
+  email: string;
+  role: { name: string; displayName: string };
+}
+
 interface AssignmentRow {
   id: number;
   societyId: number;
@@ -60,6 +67,7 @@ export function ChairmenManager() {
   const [selectedSocietyId, setSelectedSocietyId] = useState('');
   const [buildings, setBuildings] = useState<BuildingOption[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = useState('');
+  const [users, setUsers] = useState<UserOption[]>([]);
   const [rows, setRows] = useState<AssignmentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -134,7 +142,7 @@ export function ChairmenManager() {
     setError(null);
     try {
       const headers = getAuthHeaders();
-      const [bList, aList] = await Promise.all([
+      const [bList, aList, uOptions] = await Promise.all([
         apiRequest<BuildingOption[]>(`/buildings?societyId=${socId}`, {
           headers,
         }),
@@ -142,9 +150,14 @@ export function ChairmenManager() {
           `/building-assignments?societyId=${socId}`,
           { headers },
         ),
+        apiRequest<UserOption[]>(`/users?societyId=${socId}&status=active`, {
+          headers,
+        }),
       ]);
       setBuildings(bList);
       setRows(aList);
+      setUsers(uOptions);
+      setUserIdInput(uOptions[0] ? String(uOptions[0].id) : '');
       setFormBuildingId(bList[0] ? String(bList[0].id) : '');
     } catch (err) {
       setError(
@@ -174,7 +187,7 @@ export function ChairmenManager() {
             setLoading(false);
             return;
           }
-          const [bList, aList] = await Promise.all([
+          const [bList, aList, uOptions] = await Promise.all([
             apiRequest<BuildingOption[]>(`/buildings?societyId=${firstSocId}`, {
               headers,
             }),
@@ -182,10 +195,16 @@ export function ChairmenManager() {
               `/building-assignments?societyId=${firstSocId}`,
               { headers },
             ),
+            apiRequest<UserOption[]>(
+              `/users?societyId=${firstSocId}&status=active`,
+              { headers },
+            ),
           ]);
           if (!active) return;
           setBuildings(bList);
           setRows(aList);
+          setUsers(uOptions);
+          setUserIdInput(uOptions[0] ? String(uOptions[0].id) : '');
           setFormBuildingId(bList[0] ? String(bList[0].id) : '');
           setLoading(false);
         })
@@ -202,11 +221,14 @@ export function ChairmenManager() {
       Promise.all([
         apiRequest<BuildingOption[]>('/buildings', { headers }),
         apiRequest<AssignmentRow[]>('/building-assignments', { headers }),
+        apiRequest<UserOption[]>('/users?status=active', { headers }),
       ])
-        .then(([bList, aList]) => {
+        .then(([bList, aList, uOptions]) => {
           if (!active) return;
           setBuildings(bList);
           setRows(aList);
+          setUsers(uOptions);
+          setUserIdInput(uOptions[0] ? String(uOptions[0].id) : '');
           setFormBuildingId(bList[0] ? String(bList[0].id) : '');
           setLoading(false);
         })
@@ -287,7 +309,7 @@ export function ChairmenManager() {
   async function openCreateModal() {
     setEditingRow(null);
     setFormError(null);
-    setUserIdInput('');
+    setUserIdInput(users[0] ? String(users[0].id) : '');
     setDesignation('');
     setFormWingId('');
     const initialBId = selectedBuildingId || (buildings[0] ? String(buildings[0].id) : '');
@@ -582,17 +604,24 @@ export function ChairmenManager() {
                   <>
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-slate-700">
-                        User ID
+                        User
                       </label>
-                      <input
-                        type="number"
-                        min={1}
-                        required
+                      <select
                         value={userIdInput}
                         onChange={(e) => setUserIdInput(e.target.value)}
-                        placeholder="e.g. 3"
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                      />
+                        required
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                      >
+                        {users.length === 0 ? (
+                          <option value="">No active users found</option>
+                        ) : (
+                          users.map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {u.name} — {u.email} ({u.role.displayName})
+                            </option>
+                          ))
+                        )}
+                      </select>
                     </div>
 
                     <div>
