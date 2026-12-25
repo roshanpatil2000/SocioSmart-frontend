@@ -40,7 +40,7 @@ export function BackToTopButton() {
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       aria-label="Back to top"
       title="Back to top"
-      className="fixed bottom-6 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[#0f766e] text-white shadow-lg transition hover:bg-[#0d655f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/40"
+      className="animate-pop-in fixed bottom-6 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[#0f766e] text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#0d655f] active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#0f766e]/40"
     >
       <i
         aria-hidden="true"

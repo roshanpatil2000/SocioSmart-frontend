@@ -132,7 +132,7 @@ export function RequestDemoButton({
             onClick={closeModal}
           >
             <div
-              className="relative max-h-[calc(100vh-2rem)] w-full max-w-[480px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 text-left shadow-xl"
+              className="animate-pop-in relative max-h-[calc(100vh-2rem)] w-full max-w-[480px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 text-left shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <button

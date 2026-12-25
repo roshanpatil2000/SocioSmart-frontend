@@ -3,6 +3,7 @@ import {
   BackToTopButton,
   BrandScrollTopLink,
 } from '@/components/landing/BackToTop';
+import { SmoothScrollProvider } from '@/components/common/SmoothScrollProvider';
 import { FaqAccordion } from '@/components/landing/FaqAccordion';
 import { RequestDemoButton } from '@/components/landing/RequestDemoButton';
 
@@ -127,6 +128,7 @@ const PRICING_PLANS = [
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#f4f5f7] text-[#1e293b]">
+      <SmoothScrollProvider />
       {/* 1. Navigation Header */}
       <header className="sticky top-0 z-50 flex items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 py-3.5 backdrop-blur-md transition-colors md:px-7">
         <BrandScrollTopLink>
@@ -209,13 +211,13 @@ export default function LandingPage() {
 
       {/* 1. HERO SECTION */}
       <section className="border-b border-slate-200 bg-gradient-to-b from-white to-[#f4f6f8] px-5 pb-[60px] pt-[70px] text-center">
-        <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-[#99f6e4] bg-[#f0fdfa] px-3.5 py-1 text-[0.78rem] font-semibold text-[#0f766e]">
+        <div className="animate-fade-up mb-5 inline-flex items-center gap-1.5 rounded-full border border-[#99f6e4] bg-[#f0fdfa] px-3.5 py-1 text-[0.78rem] font-semibold text-[#0f766e]">
           Multi-Society Management Platform
         </div>
-        <h1 className="mx-auto mb-4 max-w-[820px] text-3xl font-extrabold leading-[1.18] tracking-tight text-slate-900 sm:text-4xl md:text-[2.8rem]">
+        <h1 className="animate-fade-up-delay-1 mx-auto mb-4 max-w-[820px] text-3xl font-extrabold leading-[1.18] tracking-tight text-slate-900 sm:text-4xl md:text-[2.8rem]">
           Run Your Society <span className="text-[#0f766e]">Smarter.</span>
         </h1>
-        <p className="mx-auto mb-7 max-w-[660px] text-[0.95rem] leading-[1.55] text-slate-600 md:text-[1.05rem]">
+        <p className="animate-fade-up-delay-2 mx-auto mb-7 max-w-[660px] text-[0.95rem] leading-[1.55] text-slate-600 md:text-[1.05rem]">
           One powerful platform for billing, maintenance collections,
           complaints, communication, and community management. Built for modern
           housing societies, apartments, and residential communities.
@@ -235,7 +237,7 @@ export default function LandingPage() {
         </div>
 
         {/* SaaS Dashboard Mockup Preview */}
-        <div className="mx-auto w-full max-w-[1000px] rounded-xl border border-slate-300 bg-white p-2.5 shadow-[0_10px_25px_-5px_rgba(0,0,0,0.08)]">
+        <div className="animate-fade-up-delay-3 hover-lift mx-auto w-full max-w-[1000px] rounded-xl border border-slate-300 bg-white p-2.5 shadow-[0_10px_25px_-5px_rgba(0,0,0,0.08)]">
           <div className="mb-1.5 flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5">
             <div className="h-[9px] w-[9px] shrink-0 rounded-full bg-red-500" />
             <div className="h-[9px] w-[9px] shrink-0 rounded-full bg-amber-500" />
