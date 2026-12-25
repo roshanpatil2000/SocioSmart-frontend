@@ -293,7 +293,7 @@ export function DemoRequestsTable() {
       )}
 
       {/* 5 Summary KPI Cards (PHP parity) */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 text-center sm:grid-cols-3 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
             Total Inquiries
