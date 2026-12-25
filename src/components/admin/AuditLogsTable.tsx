@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
   FILTER_SELECT_CLASS,
   PaginationBar,
@@ -220,16 +219,6 @@ export function AuditLogsTable() {
             />
             <span>Refresh</span>
           </button>
-          <Link
-            href="/admin"
-            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            <i
-              aria-hidden="true"
-              className="fi fi-rr-arrow-left text-xs leading-none"
-            />
-            <span>Back to Dashboard</span>
-          </Link>
         </div>
       </div>
 
