@@ -293,7 +293,7 @@ export function DemoRequestsTable() {
       )}
 
       {/* 5 Summary KPI Cards (PHP parity) */}
-      <div className="grid grid-cols-2 gap-4 text-center sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
             Total Inquiries
@@ -303,18 +303,18 @@ export function DemoRequestsTable() {
           </div>
         </div>
         <div className="rounded-xl border border-slate-200 border-l-4 border-l-amber-500 bg-white p-4 shadow-sm">
-          <div className="text-xs font-bold uppercase tracking-wide text-amber-600">
+          <div className="text-xs font-bold uppercase tracking-wide text-amber-500">
             New Requests
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-amber-600">
+          <div className="mt-1 text-2xl font-extrabold text-amber-500">
             {stats.newCount}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 border-l-4 border-l-sky-600 bg-white p-4 shadow-sm">
-          <div className="text-xs font-bold uppercase tracking-wide text-sky-600">
+        <div className="rounded-xl border border-slate-200 border-l-4 border-l-sky-500 bg-white p-4 shadow-sm">
+          <div className="text-xs font-bold uppercase tracking-wide text-sky-500">
             Contacted
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-sky-600">
+          <div className="mt-1 text-2xl font-extrabold text-sky-500">
             {stats.contacted}
           </div>
         </div>
@@ -326,11 +326,11 @@ export function DemoRequestsTable() {
             {stats.converted}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 border-l-4 border-l-green-600 bg-white p-4 shadow-sm">
-          <div className="text-xs font-bold uppercase tracking-wide text-green-600">
+        <div className="rounded-xl border border-slate-200 border-l-4 border-l-green-500 bg-white p-4 shadow-sm">
+          <div className="text-xs font-bold uppercase tracking-wide text-green-500">
             Closed
           </div>
-          <div className="mt-1 text-2xl font-extrabold text-green-600">
+          <div className="mt-1 text-2xl font-extrabold text-green-500">
             {stats.closed}
           </div>
         </div>
