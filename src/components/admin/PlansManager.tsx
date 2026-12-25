@@ -486,12 +486,12 @@ export function PlansManager() {
             assignments, upgrades, custom durations, and audit history.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {activeTab === 'plans' && (
             <button
               type="button"
               onClick={openCreatePlanModal}
-              className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               <i
                 aria-hidden="true"
@@ -504,7 +504,7 @@ export function PlansManager() {
             type="button"
             onClick={() => openManageSubscriptionModal()}
             disabled={societies.length === 0}
-            className="inline-flex items-center gap-2 rounded-md bg-[#0f766e] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#0d655f] disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md bg-[#0f766e] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#0d655f] disabled:opacity-50"
           >
             <i
               aria-hidden="true"
@@ -822,8 +822,8 @@ export function PlansManager() {
                         plan.societies?.length ??
                         societies.filter((s) => s.plan?.id === plan.id).length;
                       return (
-                        <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
-                          <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
+                          <div className="min-w-0">
                             <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                               Active Assigned Societies:
                             </div>
@@ -832,11 +832,11 @@ export function PlansManager() {
                               {assignedCount === 1 ? 'Society' : 'Societies'}
                             </div>
                           </div>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex shrink-0 items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => setViewSocietiesPlan(plan)}
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
                             >
                               <i
                                 aria-hidden="true"
@@ -850,7 +850,7 @@ export function PlansManager() {
                               onClick={() =>
                                 openManageSubscriptionModal(undefined, plan)
                               }
-                              className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="shrink-0 whitespace-nowrap rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               Assign
                             </button>
