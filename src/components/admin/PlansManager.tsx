@@ -1632,8 +1632,10 @@ export function PlansManager() {
                   if (hasPrevSub && prevPlan) {
                     if (prevPlan.id !== targetPlan.id) {
                       const prevFull = plans.find((p) => p.id === prevPlan.id);
-                      const prevMaxUnits = prevFull?.maxUnits ?? 0;
-                      const newMaxUnits = targetPlan.maxUnits ?? 0;
+                      const prevMaxUnits =
+                        prevFull?.maxUnits ?? Number.POSITIVE_INFINITY;
+                      const newMaxUnits =
+                        targetPlan.maxUnits ?? Number.POSITIVE_INFINITY;
                       const prevMonthly = Number(
                         prevFull?.price ?? prevPlan.price ?? 0,
                       );
