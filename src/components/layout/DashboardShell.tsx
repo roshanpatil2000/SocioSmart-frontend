@@ -107,6 +107,7 @@ export function DashboardShell({
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const profileRef = useRef<HTMLDivElement>(null);
@@ -137,6 +138,7 @@ export function DashboardShell({
       localStorage.getItem('sm_theme') === 'dark' ? 'dark' : 'light';
     setTheme(savedTheme);
     document.documentElement.setAttribute('data-theme', savedTheme);
+    setSidebarCollapsed(localStorage.getItem('sm_sidebar_collapsed') === 'true');
     setIsReady(true);
   }, [router, requiredRoles]);
 
@@ -158,6 +160,14 @@ export function DashboardShell({
     setTheme(nextTheme);
     localStorage.setItem('sm_theme', nextTheme);
     document.documentElement.setAttribute('data-theme', nextTheme);
+  }
+
+  function handleToggleSidebarCollapse() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem('sm_sidebar_collapsed', String(next));
+      return next;
+    });
   }
 
   function handleSignOut() {
@@ -193,20 +203,31 @@ export function DashboardShell({
 
       {/* Sidebar matching active theme */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[254px] shrink-0 flex-col border-r border-slate-200 bg-white text-slate-600 transition-transform lg:static lg:translate-x-0 ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-slate-200 bg-white text-slate-600 transition-all duration-200 lg:static lg:translate-x-0 ${
+          sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[254px]'
+        } w-[254px] ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         {/* Brand Header */}
-        <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
+        <div
+          className={`flex h-16 items-center border-b border-slate-200 ${
+            sidebarCollapsed
+              ? 'justify-between px-5 lg:justify-center lg:px-0'
+              : 'justify-between px-5'
+          }`}
+        >
           <Link
             href={getDashboardRoute(user.role)}
             className="flex items-center gap-2.5"
+            title="SocioSmart"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0f766e] text-base font-bold text-white">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#0f766e] text-base font-bold text-white">
               S
             </div>
-            <div className="flex flex-col leading-tight">
+            <div
+              className={`flex flex-col leading-tight ${
+                sidebarCollapsed ? 'lg:hidden' : ''
+              }`}
+            >
               <span className="text-[1.05rem] font-extrabold tracking-tight text-slate-900">
                 SocioSmart
               </span>
@@ -229,7 +250,9 @@ export function DashboardShell({
         </div>
 
         {/* Role / Society Context Box */}
-        <div className="px-3.5 pt-4 pb-2">
+        <div
+          className={`px-3.5 pt-4 pb-2 ${sidebarCollapsed ? 'lg:hidden' : ''}`}
+        >
           {isSuperAdmin ? (
             <div className="rounded-md border-l-[3px] border-[#6d28d9] bg-[#6d28d9]/10 px-3 py-2.5">
               <div className="text-[0.68rem] font-bold uppercase tracking-wide text-[#6d28d9]">
@@ -276,7 +299,11 @@ export function DashboardShell({
 
         {/* Navigation Links */}
         <nav className="flex-1 overflow-y-auto px-3 py-3">
-          <div className="mb-2 px-3 text-[0.68rem] font-bold uppercase tracking-[0.8px] text-slate-500">
+          <div
+            className={`mb-2 px-3 text-[0.68rem] font-bold uppercase tracking-[0.8px] text-slate-500 ${
+              sidebarCollapsed ? 'lg:hidden' : ''
+            }`}
+          >
             {sectionTitle}
           </div>
           <div className="space-y-0.5">
@@ -295,8 +322,13 @@ export function DashboardShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  title={item.label}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-[0.86rem] font-medium transition ${
+                  className={`flex items-center rounded-md py-2.5 text-[0.86rem] font-medium transition ${
+                    sidebarCollapsed
+                      ? 'gap-3 px-3 lg:justify-center lg:px-0'
+                      : 'gap-3 px-3'
+                  } ${
                     isActive
                       ? 'bg-[#0f766e] text-white'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -304,9 +336,13 @@ export function DashboardShell({
                 >
                   <i
                     aria-hidden="true"
-                    className={`fi ${item.icon} w-4 text-center text-[0.95rem] leading-none`}
+                    className={`fi ${item.icon} w-4 shrink-0 text-center text-[0.95rem] leading-none`}
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span
+                    className={`truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}
+                  >
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}
@@ -317,14 +353,19 @@ export function DashboardShell({
         <div className="border-t border-slate-200 p-3">
           <button
             type="button"
+            title="Logout"
             onClick={handleSignOut}
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-[0.86rem] font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-600"
+            className={`flex w-full items-center rounded-md py-2.5 text-[0.86rem] font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-600 ${
+              sidebarCollapsed
+                ? 'gap-3 px-3 lg:justify-center lg:px-0'
+                : 'gap-3 px-3'
+            }`}
           >
             <i
               aria-hidden="true"
-              className="fi fi-rr-sign-out-alt w-4 text-center text-[0.95rem] leading-none"
+              className="fi fi-rr-sign-out-alt w-4 shrink-0 text-center text-[0.95rem] leading-none"
             />
-            <span>Logout</span>
+            <span className={sidebarCollapsed ? 'lg:hidden' : ''}>Logout</span>
           </button>
         </div>
       </aside>
@@ -334,6 +375,7 @@ export function DashboardShell({
         {/* Top Navigation Bar */}
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-6">
           <div className="flex items-center gap-3">
+            {/* Mobile Drawer Toggle */}
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -343,6 +385,26 @@ export function DashboardShell({
               <i
                 aria-hidden="true"
                 className="fi fi-rr-menu-burger text-base leading-none"
+              />
+            </button>
+
+            {/* Desktop Collapse Toggle */}
+            <button
+              type="button"
+              onClick={handleToggleSidebarCollapse}
+              className="hidden h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 lg:flex"
+              aria-label={
+                sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'
+              }
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              <i
+                aria-hidden="true"
+                className={`fi ${
+                  sidebarCollapsed
+                    ? 'fi-rr-indent'
+                    : 'fi-rr-outdent'
+                } text-[0.95rem] leading-none`}
               />
             </button>
 
