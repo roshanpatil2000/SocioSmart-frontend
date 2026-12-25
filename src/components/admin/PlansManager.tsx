@@ -705,16 +705,14 @@ export function PlansManager() {
                             </strong>{' '}
                             billed annually
                           </span>
-                        ) : yearlyDisplay > 0 ? (
+                        ) : (
                           <span>
                             Billed monthly &bull;{' '}
                             <strong className="text-slate-800">
-                              {formatINR(yearlyDisplay)}
+                              {formatINR(monthlyPrice * 12)}
                             </strong>{' '}
                             / year
                           </span>
-                        ) : (
-                          <span>Billed monthly</span>
                         )}
                       </div>
                     </div>
