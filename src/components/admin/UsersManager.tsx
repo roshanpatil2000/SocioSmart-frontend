@@ -387,9 +387,9 @@ export function UsersManager() {
 
       {/* Table */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
+        <div className="max-h-[60vh] overflow-auto">
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
               <tr>
                 <SortableHeader label="User" sortKey="name" sort={table.sort} onToggle={table.toggleSort} />
                 <SortableHeader label="Role" sortKey="role" sort={table.sort} onToggle={table.toggleSort} />

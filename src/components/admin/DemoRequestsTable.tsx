@@ -223,9 +223,9 @@ export function DemoRequestsTable() {
       )}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-        <div className="overflow-x-auto">
+        <div className="max-h-[60vh] overflow-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <SortableHeader label="ID" sortKey="id" sort={table.sort} onToggle={table.toggleSort} />
                 <SortableHeader label="Society" sortKey="societyName" sort={table.sort} onToggle={table.toggleSort} />
