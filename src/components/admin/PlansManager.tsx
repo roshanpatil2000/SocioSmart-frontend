@@ -1479,7 +1479,7 @@ export function PlansManager() {
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Select Society *
+                    Select Target Society *
                   </label>
                   <select
                     required
@@ -1487,7 +1487,7 @@ export function PlansManager() {
                     onChange={(e) => setMsSocietyId(e.target.value)}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
                   >
-                    <option value="">Choose a society...</option>
+                    <option value="">-- Choose Society --</option>
                     {societies.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name} ({s.code})
@@ -1498,23 +1498,23 @@ export function PlansManager() {
 
                 <div>
                   <div className="mb-2 text-xs font-semibold text-slate-700">
-                    Select Plan Tier *
+                    Select New Subscription Plan *
                   </div>
-                  <div className="grid gap-2.5 sm:grid-cols-3">
+                  <div className="space-y-2.5">
                     {plans.map((p) => {
                       const selected = msPlanId === String(p.id);
                       return (
                         <label
                           key={p.id}
-                          className={`flex flex-col rounded-xl border p-3 text-xs transition ${
+                          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition ${
                             !p.isEnabled
-                              ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-50'
+                              ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-60'
                               : selected
                                 ? 'cursor-pointer border-[#0f766e] bg-[#0f766e]/5'
                                 : 'cursor-pointer border-slate-200 bg-white hover:bg-slate-50'
                           }`}
                         >
-                          <div className="flex items-start gap-2">
+                          <div className="flex items-start gap-3">
                             <input
                               type="radio"
                               name="ms_plan_id"
@@ -1522,98 +1522,261 @@ export function PlansManager() {
                               disabled={!p.isEnabled}
                               checked={selected}
                               onChange={(e) => handleMsPlanChange(e.target.value)}
-                              className="mt-0.5"
+                              className="mt-1 accent-[#0f766e]"
                             />
                             <div>
                               <div className="font-bold text-slate-900">
                                 {p.name}
                               </div>
-                              <div className="text-[11px] text-slate-500">
-                                {formatINR(p.price)} / mo
+                              <div className="text-xs text-slate-500">
+                                {p.maxUnits
+                                  ? `Max ${p.maxUnits} Units`
+                                  : 'Unlimited Units'}{' '}
+                                &bull; {formatINR(p.price)}/mo &bull;{' '}
+                                {formatINR(p.priceYearly)}/yr
                               </div>
-                              {!p.isEnabled && (
-                                <div className="mt-0.5 text-[10px] font-semibold text-red-600">
-                                  DISABLED
-                                </div>
-                              )}
                             </div>
                           </div>
+                          <span
+                            className={`shrink-0 rounded-full border border-transparent px-2.5 py-0.5 text-[10px] font-bold tracking-wide ${
+                              p.isEnabled
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {p.isEnabled ? 'ENABLED' : 'DISABLED'}
+                          </span>
                         </label>
                       );
                     })}
                   </div>
                 </div>
 
+                <div>
+                  <div className="mb-2 text-xs font-semibold text-slate-700">
+                    Subscription Duration Term *
+                  </div>
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {[
+                      { months: 1, label: '1 Month' },
+                      { months: 3, label: '3 Months' },
+                      { months: 5, label: '5 Months (Custom)' },
+                      { months: 6, label: '6 Months' },
+                      { months: 12, label: '12 Months (1 Year)' },
+                      { months: 24, label: '24 Months (2 Years)' },
+                    ].map((preset) => {
+                      const active = msDuration === preset.months;
+                      return (
+                        <button
+                          key={preset.months}
+                          type="button"
+                          onClick={() => handleMsDurationChange(preset.months)}
+                          className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
+                            active
+                              ? 'border-[#0f766e] bg-[#0f766e] text-white'
+                              : preset.months === 5
+                                ? 'border-[#0f766e]/40 bg-white text-slate-700 hover:bg-slate-50'
+                                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-slate-500">
+                        Duration (Months)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={120}
+                        required
+                        value={msDuration}
+                        onChange={(e) =>
+                          handleMsDurationChange(Number(e.target.value))
+                        }
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-slate-500">
+                        Start Date
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={msStartDate}
+                        onChange={(e) => handleMsStartDateChange(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-slate-500">
+                        Expiry Date
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={msEndDate}
+                        onChange={(e) => setMsEndDate(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-slate-500">
+                    Expiry date is calculated automatically from start date and
+                    duration months, or can be explicitly specified.
+                  </p>
+                </div>
+
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      Duration (Months) *
+                      Contract Price (₹) *
                     </label>
                     <input
                       type="number"
-                      min={1}
-                      max={120}
+                      min={0}
+                      step="0.01"
                       required
-                      value={msDuration}
-                      onChange={(e) =>
-                        handleMsDurationChange(Number(e.target.value))
+                      value={msPrice}
+                      onChange={(e) => setMsPrice(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Admin Notes / Reason
+                    </label>
+                    <input
+                      type="text"
+                      value={msNotes}
+                      onChange={(e) => setMsNotes(e.target.value)}
+                      placeholder="e.g. 5-month custom contract / Tier upgrade"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Live Summary of Proposed Changes (PHP parity) */}
+                {(() => {
+                  const targetSociety = societies.find(
+                    (s) => String(s.id) === msSocietyId,
+                  );
+                  const targetPlan = plans.find(
+                    (p) => String(p.id) === msPlanId,
+                  );
+
+                  if (!targetSociety || !targetPlan) {
+                    return (
+                      <div className="rounded-xl border border-slate-200 border-l-4 border-l-[#0f766e] bg-slate-50 p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            Summary of Proposed Changes:
+                          </span>
+                          <span className="rounded-full border border-transparent bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                            Pending Selection
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs text-slate-500">
+                          Select a society and target plan to preview changes.
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  const prevPlan = targetSociety.plan
+                    ? plans.find((p) => p.id === targetSociety.plan?.id) ??
+                      targetSociety.plan
+                    : null;
+                  const hasPrevSub = Boolean(
+                    targetSociety.subscriptionId || prevPlan,
+                  );
+
+                  let badgeLabel = 'Initial Assignment';
+                  let badgeClass = 'bg-blue-100 text-blue-800';
+
+                  if (hasPrevSub && prevPlan) {
+                    if (prevPlan.id !== targetPlan.id) {
+                      const prevFull = plans.find((p) => p.id === prevPlan.id);
+                      const prevMaxUnits = prevFull?.maxUnits ?? 0;
+                      const newMaxUnits = targetPlan.maxUnits ?? 0;
+                      const prevMonthly = Number(
+                        prevFull?.price ?? prevPlan.price ?? 0,
+                      );
+                      const newMonthly = Number(targetPlan.price ?? 0);
+
+                      if (
+                        newMaxUnits > prevMaxUnits ||
+                        newMonthly > prevMonthly
+                      ) {
+                        badgeLabel = 'Tier Upgrade';
+                        badgeClass = 'bg-green-100 text-green-800';
+                      } else {
+                        badgeLabel = 'Tier Downgrade';
+                        badgeClass = 'bg-amber-100 text-amber-800';
                       }
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      Start Date *
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={msStartDate}
-                      onChange={(e) => handleMsStartDateChange(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      End Date *
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={msEndDate}
-                      onChange={(e) => setMsEndDate(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-                    />
-                  </div>
-                </div>
+                    } else if (
+                      targetSociety.endDate &&
+                      msEndDate > targetSociety.endDate.slice(0, 10)
+                    ) {
+                      badgeLabel = 'Contract Renewal';
+                      badgeClass = 'bg-blue-100 text-blue-800';
+                    } else {
+                      badgeLabel = 'Duration Adjustment';
+                      badgeClass = 'bg-purple-100 text-purple-800';
+                    }
+                  }
 
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Contract Price (₹) *
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    required
-                    value={msPrice}
-                    onChange={(e) => setMsPrice(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Notes (Optional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={msNotes}
-                    onChange={(e) => setMsNotes(e.target.value)}
-                    placeholder="Reason for assignment, upgrade, discount, or renewal..."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-                  />
-                </div>
+                  return (
+                    <div className="rounded-xl border border-slate-200 border-l-4 border-l-[#0f766e] bg-slate-50 p-4 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                          Summary of Proposed Changes:
+                        </span>
+                        <span
+                          className={`rounded-full border border-transparent px-2.5 py-0.5 text-[11px] font-bold ${badgeClass}`}
+                        >
+                          {badgeLabel}
+                        </span>
+                      </div>
+                      <div className="mt-2 space-y-1 text-slate-700">
+                        <div>
+                          <strong className="text-slate-900">
+                            {targetSociety.name}
+                          </strong>{' '}
+                          will be assigned to{' '}
+                          <strong className="text-slate-900">
+                            {targetPlan.name}
+                          </strong>{' '}
+                          (Capacity:{' '}
+                          {targetPlan.maxUnits
+                            ? `${targetPlan.maxUnits} Units`
+                            : 'Unlimited Units'}
+                          ).
+                        </div>
+                        <div>
+                          <strong className="text-slate-900">Term:</strong>{' '}
+                          {msDuration}{' '}
+                          {msDuration === 1 ? 'Month' : 'Months'} ({msStartDate}{' '}
+                          &rarr; {msEndDate}) &bull;{' '}
+                          <strong className="text-slate-900">
+                            Contract Fee:
+                          </strong>{' '}
+                          {formatINR(msPrice)}
+                        </div>
+                        <div className="text-slate-500">
+                          Transition: {prevPlan?.name ?? 'None'} &rarr;{' '}
+                          {targetPlan.name} ({badgeLabel})
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
                   <button
@@ -1628,7 +1791,7 @@ export function PlansManager() {
                     disabled={msSubmitting}
                     className="rounded-md bg-[#0f766e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0d655f] disabled:opacity-50"
                   >
-                    {msSubmitting ? 'Saving...' : 'Save Subscription'}
+                    {msSubmitting ? 'Saving...' : 'Save & Update Subscription'}
                   </button>
                 </div>
               </form>
