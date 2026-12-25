@@ -33,6 +33,14 @@ body {
   background-color: #1e293b;
 }
 
+[data-theme="dark"] header.bg-white\/80 {
+  background-color: rgba(30, 41, 59, 0.8);
+}
+
+[data-theme="dark"] .border-slate-200\/80 {
+  border-color: rgba(51, 65, 85, 0.8);
+}
+
 [data-theme="dark"] .bg-slate-50 {
   background-color: #162032;
 }

@@ -124,7 +124,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#f4f5f7] text-[#1e293b]">
       {/* 1. Navigation Header */}
-      <header className="sticky top-0 z-50 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur md:px-7">
+      <header className="sticky top-0 z-50 flex items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 py-3.5 backdrop-blur-md transition-colors md:px-7">
         <Link href="/" className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0f766e] text-[1.05rem] font-bold text-white">
             S
