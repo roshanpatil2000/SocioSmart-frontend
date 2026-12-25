@@ -606,10 +606,7 @@ export function PlansManager() {
             {plans.map((plan) => {
               const featuresList = parseFeatures(plan.features);
               const isEnabled = plan.isEnabled !== false;
-              const yearlyDisplay =
-                Number(plan.priceYearly ?? 0) > 0
-                  ? Number(plan.priceYearly)
-                  : Number(plan.price ?? 0) * 10;
+              const yearlyDisplay = Number(plan.priceYearly ?? 0);
 
               return (
                 <div
@@ -1094,11 +1091,7 @@ export function PlansManager() {
                   <div>
                     <div className="text-xs text-slate-500">Yearly Price</div>
                     <div className="text-lg font-bold text-[#0f766e]">
-                      {formatINR(
-                        Number(viewPlan.priceYearly) > 0
-                          ? viewPlan.priceYearly
-                          : Number(viewPlan.price) * 10,
-                      )}
+                      {formatINR(viewPlan.priceYearly)}
                     </div>
                   </div>
                 </div>
