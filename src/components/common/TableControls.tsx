@@ -127,15 +127,17 @@ interface TableSearchInputProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  className?: string;
 }
 
 export function TableSearchInput({
   value,
   onChange,
   placeholder = 'Search...',
+  className = 'min-w-[200px] flex-1 sm:max-w-xs',
 }: TableSearchInputProps) {
   return (
-    <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+    <div className={`relative ${className}`}>
       <i
         aria-hidden="true"
         className="fi fi-rr-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs leading-none text-slate-400"
@@ -145,7 +147,7 @@ export function TableSearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20"
+        className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-3 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20"
       />
     </div>
   );

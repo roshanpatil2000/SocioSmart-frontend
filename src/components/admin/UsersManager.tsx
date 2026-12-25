@@ -287,96 +287,149 @@ export function UsersManager() {
     }
   }
 
+  const hasFilters = Boolean(
+    search.trim() || filterSocietyId || filterRole || filterStatus,
+  );
+
+  function resetFilters() {
+    setSearch('');
+    setFilterSocietyId('');
+    setFilterRole('');
+    setFilterStatus('');
+    table.setPage(1);
+    void loadUsers('', '', '');
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Global Users</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-500">
             Create and manage user accounts across all housing societies.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-        >
-          <i className="fi fi-rr-user-add text-xs leading-none" />
-          Add User
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <span className="rounded-full border border-transparent bg-[#0f766e]/15 px-3 py-1 text-xs font-semibold text-[#0f766e]">
+            {filteredRows.length}{' '}
+            {filteredRows.length === 1 ? 'User' : 'Users'}
+          </span>
+          <span className="rounded-full border border-transparent bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
+            {societies.length}{' '}
+            {societies.length === 1 ? 'Society' : 'Societies'}
+          </span>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#0f766e] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0d655f]"
+          >
+            <i className="fi fi-rr-user-add text-xs leading-none" />
+            Add User
+          </button>
+        </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <TableSearchInput
-          value={search}
-          onChange={(v) => {
-            setSearch(v);
-            table.setPage(1);
-          }}
-          placeholder="Search name, email, phone..."
-        />
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <span className="font-medium">Society:</span>
-          <select
-            value={filterSocietyId}
-            onChange={(e) => {
-              const next = e.target.value;
-              setFilterSocietyId(next);
-              void loadUsers(next, filterRole, filterStatus);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          >
-            <option value="">All Societies</option>
-            {societies.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} ({s.code})
-              </option>
-            ))}
-          </select>
-        </label>
+      {/* Filters (2-line label + control layout) */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+          <div className="md:col-span-4">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Search User
+            </label>
+            <TableSearchInput
+              value={search}
+              onChange={(v) => {
+                setSearch(v);
+                table.setPage(1);
+              }}
+              placeholder="Search by name, email, phone or society..."
+              className="w-full"
+            />
+          </div>
 
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <span className="font-medium">Role:</span>
-          <select
-            value={filterRole}
-            onChange={(e) => {
-              const next = e.target.value;
-              setFilterRole(next);
-              void loadUsers(filterSocietyId, next, filterStatus);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          >
-            <option value="">All Roles</option>
-            {roles.map((r) => (
-              <option key={r.name} value={r.name}>
-                {r.displayName}
-              </option>
-            ))}
-          </select>
-        </label>
+          <div className="md:col-span-3">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Society
+            </label>
+            <select
+              value={filterSocietyId}
+              onChange={(e) => {
+                const next = e.target.value;
+                setFilterSocietyId(next);
+                table.setPage(1);
+                void loadUsers(next, filterRole, filterStatus);
+              }}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+            >
+              <option value="">All Societies</option>
+              {societies.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.code})
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <span className="font-medium">Status:</span>
-          <select
-            value={filterStatus}
-            onChange={(e) => {
-              const next = e.target.value;
-              setFilterStatus(next);
-              void loadUsers(filterSocietyId, filterRole, next);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          >
-            <option value="">All</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </label>
+          <div className="md:col-span-2">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Role
+            </label>
+            <select
+              value={filterRole}
+              onChange={(e) => {
+                const next = e.target.value;
+                setFilterRole(next);
+                table.setPage(1);
+                void loadUsers(filterSocietyId, next, filterStatus);
+              }}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+            >
+              <option value="">All Roles</option>
+              {roles.map((r) => (
+                <option key={r.name} value={r.name}>
+                  {r.displayName}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <span className="ml-auto text-xs font-medium text-slate-500">
-          {rows.length} {rows.length === 1 ? 'user' : 'users'}
-        </span>
+          <div className={hasFilters ? 'md:col-span-2' : 'md:col-span-3'}>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Status
+            </label>
+            <select
+              value={filterStatus}
+              onChange={(e) => {
+                const next = e.target.value;
+                setFilterStatus(next);
+                table.setPage(1);
+                void loadUsers(filterSocietyId, filterRole, next);
+              }}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+            >
+              <option value="">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+
+          {hasFilters && (
+            <div className="md:col-span-1">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                <i
+                  aria-hidden="true"
+                  className="fi fi-rr-refresh text-xs leading-none"
+                />
+                <span>Reset</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {error && (
