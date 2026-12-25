@@ -1,11 +1,8 @@
-import { ComingSoon } from '@/components/common/ComingSoon';
+import { WingsManager } from '@/components/society/WingsManager';
+
+// Client-side auth guard in SocietyLayout defers rendering this segment until session check finishes.
 export const instant = false;
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Wings — Coming Soon"
-      backHref="/society"
-      backLabel="Back to Dashboard"
-    />
-  );
+
+export default function SocietyWingsPage() {
+  return <WingsManager />;
 }
