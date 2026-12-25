@@ -510,7 +510,7 @@ export function SocietiesTable() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="mt-4 space-y-3" noValidate>
+              <form onSubmit={handleSubmit} className="mt-4 space-y-1.5" noValidate>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -523,11 +523,9 @@ export function SocietiesTable() {
                       placeholder="e.g. Acme Heights"
                       className={inputClass('name')}
                     />
-                    {fieldErrors.name && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.name}
-                      </p>
-                    )}
+                    <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                      {fieldErrors.name ?? ''}
+                    </p>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -541,11 +539,9 @@ export function SocietiesTable() {
                       placeholder="e.g. ACM-MUM"
                       className={`${inputClass('code')} disabled:bg-slate-100 disabled:text-slate-500`}
                     />
-                    {fieldErrors.code && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.code}
-                      </p>
-                    )}
+                    <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                      {fieldErrors.code ?? ''}
+                    </p>
                   </div>
                 </div>
 
@@ -560,11 +556,9 @@ export function SocietiesTable() {
                     placeholder="Optional short tagline"
                     className={inputClass('tagline')}
                   />
-                  {fieldErrors.tagline && (
-                    <p className="mt-1 text-xs text-red-600">
-                      {fieldErrors.tagline}
-                    </p>
-                  )}
+                  <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                    {fieldErrors.tagline ?? ''}
+                  </p>
                 </div>
 
                 <div>
@@ -578,11 +572,9 @@ export function SocietiesTable() {
                     placeholder="Street address"
                     className={inputClass('address')}
                   />
-                  {fieldErrors.address && (
-                    <p className="mt-1 text-xs text-red-600">
-                      {fieldErrors.address}
-                    </p>
-                  )}
+                  <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                    {fieldErrors.address ?? ''}
+                  </p>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -597,11 +589,9 @@ export function SocietiesTable() {
                       placeholder="Mumbai"
                       className={inputClass('city')}
                     />
-                    {fieldErrors.city && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.city}
-                      </p>
-                    )}
+                    <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                      {fieldErrors.city ?? ''}
+                    </p>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -614,11 +604,9 @@ export function SocietiesTable() {
                       placeholder="Maharashtra"
                       className={inputClass('state')}
                     />
-                    {fieldErrors.state && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.state}
-                      </p>
-                    )}
+                    <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                      {fieldErrors.state ?? ''}
+                    </p>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -631,11 +619,9 @@ export function SocietiesTable() {
                       placeholder="400053"
                       className={inputClass('pincode')}
                     />
-                    {fieldErrors.pincode && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.pincode}
-                      </p>
-                    )}
+                    <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                      {fieldErrors.pincode ?? ''}
+                    </p>
                   </div>
                 </div>
 
@@ -653,11 +639,9 @@ export function SocietiesTable() {
                       placeholder="+91 98000 11111"
                       className={inputClass('contactNumber')}
                     />
-                    {fieldErrors.contactNumber && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.contactNumber}
-                      </p>
-                    )}
+                    <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                      {fieldErrors.contactNumber ?? ''}
+                    </p>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -670,11 +654,9 @@ export function SocietiesTable() {
                       placeholder="office@society.example"
                       className={inputClass('email')}
                     />
-                    {fieldErrors.email && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.email}
-                      </p>
-                    )}
+                    <p className="mt-0.5 min-h-[16px] text-[11px] leading-4 text-red-600">
+                      {fieldErrors.email ?? ''}
+                    </p>
                   </div>
                 </div>
 
