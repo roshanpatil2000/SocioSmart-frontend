@@ -156,6 +156,7 @@ function addMonthsIso(startIso: string, months: number): string {
 
 export function PlansManager() {
   const [activeTab, setActiveTab] = useState<TabKey>('plans');
+  const [billingView, setBillingView] = useState<'yearly' | 'monthly'>('yearly');
 
   const [plans, setPlans] = useState<PlanRow[]>([]);
   const [societies, setSocieties] = useState<SocietySubscriptionRow[]>([]);
@@ -166,8 +167,9 @@ export function PlansManager() {
 
   const [societySearch, setSocietySearch] = useState('');
 
-  // Plan View / Edit / Toggle modals
+  // Plan View / Edit / Toggle / Assigned Societies modals
   const [viewPlan, setViewPlan] = useState<PlanRow | null>(null);
+  const [viewSocietiesPlan, setViewSocietiesPlan] = useState<PlanRow | null>(null);
   const [editPlanOpen, setEditPlanOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PlanRow | null>(null);
   const [togglePlanTarget, setTogglePlanTarget] = useState<PlanRow | null>(null);
@@ -392,9 +394,13 @@ export function PlansManager() {
     return String(monthly * months);
   }
 
-  function openManageSubscriptionModal(society?: SocietySubscriptionRow) {
+  function openManageSubscriptionModal(
+    society?: SocietySubscriptionRow,
+    preselectedPlan?: PlanRow,
+  ) {
     const enabledPlans = plans.filter((p) => p.isEnabled);
     const defaultPlan =
+      (preselectedPlan && preselectedPlan.isEnabled ? preselectedPlan : undefined) ??
       (society?.plan ? enabledPlans.find((p) => p.id === society.plan?.id) : undefined) ??
       enabledPlans[0];
     const start = society?.startDate ? society.startDate.slice(0, 10) : todayIso();
@@ -480,12 +486,12 @@ export function PlansManager() {
             assignments, upgrades, custom durations, and audit history.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {activeTab === 'plans' && (
             <button
               type="button"
               onClick={openCreatePlanModal}
-              className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               <i
                 aria-hidden="true"
@@ -498,7 +504,7 @@ export function PlansManager() {
             type="button"
             onClick={() => openManageSubscriptionModal()}
             disabled={societies.length === 0}
-            className="inline-flex items-center gap-2 rounded-md bg-[#0f766e] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#0d655f] disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md bg-[#0f766e] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#0d655f] disabled:opacity-50"
           >
             <i
               aria-hidden="true"
@@ -597,14 +603,67 @@ export function PlansManager() {
             No subscription plans configured yet.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="space-y-5">
+            {/* Annually / Monthly Segmented Toggle */}
+            {(() => {
+              const savingsPcts = plans
+                .map((p) => {
+                  const monthlyAnnualized = Number(p.price ?? 0) * 12;
+                  const yearly = Number(p.priceYearly ?? 0);
+                  if (monthlyAnnualized <= 0 || yearly <= 0 || yearly >= monthlyAnnualized) {
+                    return 0;
+                  }
+                  return Math.round(
+                    ((monthlyAnnualized - yearly) / monthlyAnnualized) * 100,
+                  );
+                })
+                .filter((pct) => pct > 0);
+              const maxSavingsPct =
+                savingsPcts.length > 0 ? Math.max(...savingsPcts) : 0;
+
+              return (
+                <div className="flex justify-center">
+                  <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-sm">
+                    <button
+                      type="button"
+                      onClick={() => setBillingView('yearly')}
+                      className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                        billingView === 'yearly'
+                          ? 'bg-slate-100 text-slate-900 shadow-sm'
+                          : 'text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      <span>Annually</span>
+                      {maxSavingsPct > 0 && (
+                        <span className="rounded-full border border-transparent bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-green-800">
+                          Save {maxSavingsPct}%
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBillingView('monthly')}
+                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                        billingView === 'monthly'
+                          ? 'bg-slate-100 text-slate-900 shadow-sm'
+                          : 'text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      Monthly
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {plans.map((plan) => {
               const featuresList = parseFeatures(plan.features);
               const isEnabled = plan.isEnabled !== false;
-              const yearlyDisplay =
-                Number(plan.priceYearly ?? 0) > 0
-                  ? Number(plan.priceYearly)
-                  : Number(plan.price ?? 0) * 10;
+              const monthlyPrice = Number(plan.price ?? 0);
+              const yearlyDisplay = Number(plan.priceYearly ?? 0);
+              const showYearly = billingView === 'yearly' && yearlyDisplay > 0;
+              const heroPrice = showYearly ? yearlyDisplay / 12 : monthlyPrice;
 
               return (
                 <div
@@ -632,18 +691,29 @@ export function PlansManager() {
                   {/* Card Body */}
                   <div className="flex-1 space-y-4 p-5">
                     <div>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-extrabold text-slate-900">
-                          {formatINR(plan.price)}
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-3xl font-extrabold tracking-tight text-slate-900">
+                          {formatINR(heroPrice)}
                         </span>
                         <span className="text-sm text-slate-500">/ month</span>
                       </div>
                       <div className="mt-1 text-xs text-slate-500">
-                        or{' '}
-                        <strong className="text-slate-800">
-                          {formatINR(yearlyDisplay)}
-                        </strong>{' '}
-                        / year
+                        {showYearly ? (
+                          <span>
+                            <strong className="text-slate-800">
+                              {formatINR(yearlyDisplay)}
+                            </strong>{' '}
+                            billed annually
+                          </span>
+                        ) : (
+                          <span>
+                            Billed monthly &bull;{' '}
+                            <strong className="text-slate-800">
+                              {formatINR(monthlyPrice * 12)}
+                            </strong>{' '}
+                            / year
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -715,16 +785,24 @@ export function PlansManager() {
                       <button
                         type="button"
                         onClick={() => setViewPlan(plan)}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                       >
-                        View
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-info text-[11px] leading-none"
+                        />
+                        <span>View</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => openEditPlanModal(plan)}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                       >
-                        Edit
+                        <i
+                          aria-hidden="true"
+                          className="fi fi-rr-edit text-[11px] leading-none"
+                        />
+                        <span>Edit</span>
                       </button>
                       <button
                         type="button"
@@ -736,10 +814,55 @@ export function PlansManager() {
                         {isEnabled ? 'Disable' : 'Enable'}
                       </button>
                     </div>
+
+                    {/* Active Assigned Societies Box (PHP parity) */}
+                    {(() => {
+                      const assignedCount =
+                        plan._count?.societies ??
+                        plan.societies?.length ??
+                        societies.filter((s) => s.plan?.id === plan.id).length;
+                      return (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
+                          <div className="min-w-0">
+                            <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                              Active Assigned Societies:
+                            </div>
+                            <div className="text-sm font-bold text-slate-900">
+                              {assignedCount}{' '}
+                              {assignedCount === 1 ? 'Society' : 'Societies'}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setViewSocietiesPlan(plan)}
+                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                            >
+                              <i
+                                aria-hidden="true"
+                                className="fi fi-rr-users text-[10px] leading-none"
+                              />
+                              <span>View ({assignedCount})</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!isEnabled || societies.length === 0}
+                              onClick={() =>
+                                openManageSubscriptionModal(undefined, plan)
+                              }
+                              className="shrink-0 whitespace-nowrap rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Assign
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               );
             })}
+            </div>
           </div>
         ))}
 
@@ -1037,11 +1160,7 @@ export function PlansManager() {
                   <div>
                     <div className="text-xs text-slate-500">Yearly Price</div>
                     <div className="text-lg font-bold text-[#0f766e]">
-                      {formatINR(
-                        Number(viewPlan.priceYearly) > 0
-                          ? viewPlan.priceYearly
-                          : Number(viewPlan.price) * 10,
-                      )}
+                      {formatINR(viewPlan.priceYearly)}
                     </div>
                   </div>
                 </div>
@@ -1513,6 +1632,112 @@ export function PlansManager() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* VIEW ASSIGNED SOCIETIES MODAL */}
+      {viewSocietiesPlan &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+            onClick={() => setViewSocietiesPlan(null)}
+          >
+            <div
+              className="animate-pop-in relative max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">
+                    Assigned Societies — {viewSocietiesPlan.name}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Societies currently assigned to this subscription tier.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setViewSocietiesPlan(null)}
+                  aria-label="Close modal"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <i className="fi fi-rr-cross-small text-xl leading-none" />
+                </button>
+              </div>
+              <div className="px-6 py-5">
+                {(() => {
+                  const list =
+                    viewSocietiesPlan.societies ??
+                    societies
+                      .filter((s) => s.plan?.id === viewSocietiesPlan.id)
+                      .map((s) => ({
+                        id: s.id,
+                        name: s.name,
+                        code: s.code,
+                        status: s.status,
+                      }));
+                  if (list.length === 0) {
+                    return (
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">
+                        No societies are currently assigned to{' '}
+                        <strong>{viewSocietiesPlan.name}</strong>.
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50">
+                      {list.map((soc) => (
+                        <div
+                          key={soc.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                        >
+                          <div>
+                            <div className="font-semibold text-slate-900">
+                              {soc.name}
+                            </div>
+                            <div className="font-mono text-xs text-slate-500">
+                              {soc.code}
+                            </div>
+                          </div>
+                          <span
+                            className={`rounded-full border border-transparent px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                              soc.status === 'active'
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {soc.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+              <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-6 py-3.5">
+                {viewSocietiesPlan.isEnabled && societies.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const plan = viewSocietiesPlan;
+                      setViewSocietiesPlan(null);
+                      openManageSubscriptionModal(undefined, plan);
+                    }}
+                    className="rounded-md bg-[#0f766e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0d655f]"
+                  >
+                    Assign Society
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setViewSocietiesPlan(null)}
+                  className="rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>,
           document.body,
