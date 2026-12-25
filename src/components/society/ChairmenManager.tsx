@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  FILTER_SELECT_CLASS,
   PaginationBar,
   SortableHeader,
-  TableSearchInput,
+  TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -458,52 +459,60 @@ export function ChairmenManager() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <TableSearchInput
-          value={search}
-          onChange={(v) => {
-            setSearch(v);
-            table.setPage(1);
-          }}
-          placeholder="Search user, building, wing..."
-        />
-        {isSuperAdmin && (
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <span className="font-medium">Society:</span>
-            <select
-              value={selectedSocietyId}
-              onChange={(e) => void handleSocietyChange(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            >
-              {societies.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.code})
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <span className="font-medium">Building:</span>
-          <select
-            value={selectedBuildingId}
-            onChange={(e) => void handleBuildingFilterChange(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          >
-            <option value="">All Buildings</option>
-            {buildings.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <span className="ml-auto text-xs font-medium text-slate-500">
-          {rows.length} {rows.length === 1 ? 'assignment' : 'assignments'}
-        </span>
-      </div>
+      <TableFilterBar
+        searchLabel="Search Assignment"
+        searchValue={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          table.setPage(1);
+        }}
+        searchPlaceholder="Search user, building, wing..."
+        hasFilters={Boolean(search.trim() || selectedBuildingId)}
+        onReset={() => {
+          setSearch('');
+          table.setPage(1);
+          void handleBuildingFilterChange('');
+        }}
+        fields={[
+          ...(isSuperAdmin
+            ? [
+                {
+                  label: 'Society',
+                  control: (
+                    <select
+                      value={selectedSocietyId}
+                      onChange={(e) => void handleSocietyChange(e.target.value)}
+                      className={FILTER_SELECT_CLASS}
+                    >
+                      {societies.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} ({s.code})
+                        </option>
+                      ))}
+                    </select>
+                  ),
+                },
+              ]
+            : []),
+          {
+            label: 'Building',
+            control: (
+              <select
+                value={selectedBuildingId}
+                onChange={(e) => void handleBuildingFilterChange(e.target.value)}
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="">All Buildings</option>
+                {buildings.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+        ]}
+      />
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

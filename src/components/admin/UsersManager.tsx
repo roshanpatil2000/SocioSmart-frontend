@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  FILTER_SELECT_CLASS,
   PaginationBar,
   SortableHeader,
-  TableSearchInput,
+  TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -330,107 +331,83 @@ export function UsersManager() {
         </div>
       </div>
 
-      {/* Filters (2-line label + control layout) */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
-          <div className="md:col-span-4">
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Search User
-            </label>
-            <TableSearchInput
-              value={search}
-              onChange={(v) => {
-                setSearch(v);
-                table.setPage(1);
-              }}
-              placeholder="Search by name, email, phone or society..."
-              className="w-full"
-            />
-          </div>
-
-          <div className="md:col-span-3">
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Society
-            </label>
-            <select
-              value={filterSocietyId}
-              onChange={(e) => {
-                const next = e.target.value;
-                setFilterSocietyId(next);
-                table.setPage(1);
-                void loadUsers(next, filterRole, filterStatus);
-              }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-            >
-              <option value="">All Societies</option>
-              {societies.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.code})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Role
-            </label>
-            <select
-              value={filterRole}
-              onChange={(e) => {
-                const next = e.target.value;
-                setFilterRole(next);
-                table.setPage(1);
-                void loadUsers(filterSocietyId, next, filterStatus);
-              }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-            >
-              <option value="">All Roles</option>
-              {roles.map((r) => (
-                <option key={r.name} value={r.name}>
-                  {r.displayName}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className={hasFilters ? 'md:col-span-2' : 'md:col-span-3'}>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Status
-            </label>
-            <select
-              value={filterStatus}
-              onChange={(e) => {
-                const next = e.target.value;
-                setFilterStatus(next);
-                table.setPage(1);
-                void loadUsers(filterSocietyId, filterRole, next);
-              }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-            >
-              <option value="">All Statuses</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </div>
-
-          {hasFilters && (
-            <div className="md:col-span-1">
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+      {/* Filters (2-line reusable TableFilterBar) */}
+      <TableFilterBar
+        searchLabel="Search User"
+        searchValue={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          table.setPage(1);
+        }}
+        searchPlaceholder="Search by name, email, phone or society..."
+        hasFilters={hasFilters}
+        onReset={resetFilters}
+        fields={[
+          {
+            label: 'Society',
+            control: (
+              <select
+                value={filterSocietyId}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setFilterSocietyId(next);
+                  table.setPage(1);
+                  void loadUsers(next, filterRole, filterStatus);
+                }}
+                className={FILTER_SELECT_CLASS}
               >
-                <i
-                  aria-hidden="true"
-                  className="fi fi-rr-refresh text-xs leading-none"
-                />
-                <span>Reset</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+                <option value="">All Societies</option>
+                {societies.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.code})
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+          {
+            label: 'Role',
+            control: (
+              <select
+                value={filterRole}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setFilterRole(next);
+                  table.setPage(1);
+                  void loadUsers(filterSocietyId, next, filterStatus);
+                }}
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="">All Roles</option>
+                {roles.map((r) => (
+                  <option key={r.name} value={r.name}>
+                    {r.displayName}
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+          {
+            label: 'Status',
+            control: (
+              <select
+                value={filterStatus}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setFilterStatus(next);
+                  table.setPage(1);
+                  void loadUsers(filterSocietyId, filterRole, next);
+                }}
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            ),
+          },
+        ]}
+      />
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

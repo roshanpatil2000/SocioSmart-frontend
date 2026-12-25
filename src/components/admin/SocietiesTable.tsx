@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import {
+  FILTER_SELECT_CLASS,
   PaginationBar,
   SortableHeader,
-  TableSearchInput,
+  TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -416,61 +417,59 @@ export function SocietiesTable() {
       )}
 
       {/* Search & Filter Bar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <TableSearchInput
-          value={search}
-          onChange={(v) => {
-            setSearch(v);
-            table.setPage(1);
-          }}
-          placeholder="Search name, code, reg no, admin, email..."
-        />
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <span className="font-medium">Status:</span>
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as 'all' | SocietyStatus);
-              table.setPage(1);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-          >
-            <option value="all">All Statuses</option>
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt} value={opt} className="capitalize">
-                {opt}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <span className="font-medium">City:</span>
-          <select
-            value={cityFilter}
-            onChange={(e) => {
-              setCityFilter(e.target.value);
-              table.setPage(1);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-          >
-            <option value="">All Cities</option>
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            Reset
-          </button>
-        )}
-      </div>
+      <TableFilterBar
+        searchLabel="Search Society"
+        searchValue={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          table.setPage(1);
+        }}
+        searchPlaceholder="Search name, code, reg no, admin, email..."
+        hasFilters={hasFilters}
+        onReset={resetFilters}
+        fields={[
+          {
+            label: 'Status',
+            control: (
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as 'all' | SocietyStatus);
+                  table.setPage(1);
+                }}
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="all">All Statuses</option>
+                {STATUS_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt} className="capitalize">
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+          {
+            label: 'City',
+            control: (
+              <select
+                value={cityFilter}
+                onChange={(e) => {
+                  setCityFilter(e.target.value);
+                  table.setPage(1);
+                }}
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="">All Cities</option>
+                {cities.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+        ]}
+      />
 
       {/* Table */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
