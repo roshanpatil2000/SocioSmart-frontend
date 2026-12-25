@@ -177,6 +177,17 @@ export function DashboardShell({
     document.documentElement.setAttribute('data-theme', savedTheme);
     setSidebarCollapsed(localStorage.getItem('sm_sidebar_collapsed') === 'true');
     setIsReady(true);
+
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    function handleSystemThemeChange(event: MediaQueryListEvent) {
+      const explicit = localStorage.getItem('sm_theme');
+      if (explicit === 'dark' || explicit === 'light') return;
+      const next = event.matches ? 'dark' : 'light';
+      setTheme(next);
+      document.documentElement.setAttribute('data-theme', next);
+    }
+    media.addEventListener('change', handleSystemThemeChange);
+    return () => media.removeEventListener('change', handleSystemThemeChange);
   }, [router, requiredRoles, requiredPortal]);
 
   useEffect(() => {
