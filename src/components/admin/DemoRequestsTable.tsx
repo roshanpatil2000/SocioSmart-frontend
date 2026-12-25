@@ -12,7 +12,6 @@ import { createPortal } from 'react-dom';
 import {
   PaginationBar,
   SortableHeader,
-  TableSearchInput,
   useTableSort,
 } from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -74,7 +73,6 @@ export function DemoRequestsTable() {
   const [error, setError] = useState<string | null>(null);
   const [flashSuccess, setFlashSuccess] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | DemoStatus>('all');
-  const [search, setSearch] = useState('');
   const [savingId, setSavingId] = useState<number | null>(null);
 
   const [activeLead, setActiveLead] = useState<DemoRequestRow | null>(null);
@@ -198,21 +196,9 @@ export function DemoRequestsTable() {
   }
 
   const visibleRows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((row) => {
-      if (filter !== 'all' && row.status !== filter) return false;
-      if (!q) return true;
-      return (
-        row.societyName.toLowerCase().includes(q) ||
-        row.contactPerson.toLowerCase().includes(q) ||
-        row.email.toLowerCase().includes(q) ||
-        row.phone.toLowerCase().includes(q) ||
-        (row.city ?? '').toLowerCase().includes(q) ||
-        (row.message ?? '').toLowerCase().includes(q) ||
-        (row.notes ?? '').toLowerCase().includes(q)
-      );
-    });
-  }, [rows, filter, search]);
+    if (filter === 'all') return rows;
+    return rows.filter((row) => row.status === filter);
+  }, [rows, filter]);
 
   const table = useTableSort(
     visibleRows,
@@ -371,14 +357,6 @@ export function DemoRequestsTable() {
             </button>
           ))}
         </div>
-        <TableSearchInput
-          value={search}
-          onChange={(v) => {
-            setSearch(v);
-            table.setPage(1);
-          }}
-          placeholder="Search society, contact, email..."
-        />
       </div>
 
       {/* Inquiries Table */}
