@@ -15,6 +15,7 @@ interface NavItem {
   label: string;
   href: string;
   icon: string;
+  children?: NavItem[];
 }
 
 const NAV_SECTION_TITLE: Record<string, string> = {
@@ -29,6 +30,24 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
   [ROLES.SUPER_ADMIN]: [
     { label: 'Dashboard', href: '/admin', icon: 'fi-rr-apps' },
     { label: 'Societies', href: '/admin/societies', icon: 'fi-rr-building' },
+    {
+      label: 'Society Portal',
+      href: '/society',
+      icon: 'fi-rr-layout-fluid',
+      children: [
+        { label: 'Overview', href: '/society', icon: 'fi-rr-apps' },
+        { label: 'Society Profile', href: '/society/profile', icon: 'fi-rr-building' },
+        { label: 'Blocks', href: '/society/buildings', icon: 'fi-rr-home' },
+        { label: 'Wings', href: '/society/wings', icon: 'fi-rr-layout-fluid' },
+        { label: 'Floors', href: '/society/floors', icon: 'fi-rr-layers' },
+        { label: 'Flats / Units', href: '/society/units', icon: 'fi-rr-grid' },
+        { label: 'Members', href: '/society/residents', icon: 'fi-rr-users' },
+        { label: 'Chairmen', href: '/society/chairmen', icon: 'fi-rr-user-add' },
+        { label: 'Notices', href: '/society/notices', icon: 'fi-rr-megaphone' },
+        { label: 'Maintenance & Dues', href: '/society/dues', icon: 'fi-rr-receipt' },
+        { label: 'Complaints', href: '/society/complaints', icon: 'fi-rr-exclamation' },
+      ],
+    },
     { label: 'Society Billing', href: '/admin/billing', icon: 'fi-rr-credit-card' },
     { label: 'Global Reports', href: '/admin/reports', icon: 'fi-rr-document' },
     { label: 'Subscription Plans', href: '/admin/plans', icon: 'fi-rr-badge' },
@@ -108,6 +127,9 @@ export function DashboardShell({
   const [isReady, setIsReady] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(
+    pathname.startsWith('/society') ? '/society' : null,
+  );
   const [profileOpen, setProfileOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const profileRef = useRef<HTMLDivElement>(null);
@@ -203,7 +225,7 @@ export function DashboardShell({
 
       {/* Sidebar matching active theme */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-slate-200 bg-white text-slate-600 transition-all duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen shrink-0 flex-col border-r border-slate-200 bg-white text-slate-600 transition-all duration-200 lg:sticky lg:top-0 lg:translate-x-0 ${
           sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[254px]'
         } w-[254px] ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
@@ -308,6 +330,92 @@ export function DashboardShell({
           </div>
           <div className="space-y-0.5">
             {navItems.map((item) => {
+              if (item.children && item.children.length > 0) {
+                const isGroupActive =
+                  pathname === item.href ||
+                  pathname.startsWith(`${item.href}/`);
+                const isExpanded =
+                  expandedGroup === item.href || isGroupActive;
+
+                return (
+                  <div key={item.href}>
+                    <button
+                      type="button"
+                      title={item.label}
+                      onClick={() =>
+                        setExpandedGroup((prev) =>
+                          prev === item.href ? null : item.href,
+                        )
+                      }
+                      className={`flex w-full items-center rounded-md py-2.5 text-[0.86rem] font-medium transition ${
+                        sidebarCollapsed
+                          ? 'gap-3 px-3 lg:justify-center lg:px-0'
+                          : 'justify-between px-3'
+                      } ${
+                        isGroupActive
+                          ? 'bg-[#0f766e]/10 text-[#0f766e]'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      }`}
+                    >
+                      <span className="flex items-center gap-3 truncate">
+                        <i
+                          aria-hidden="true"
+                          className={`fi ${item.icon} w-4 shrink-0 text-center text-[0.95rem] leading-none`}
+                        />
+                        <span
+                          className={`truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}
+                        >
+                          {item.label}
+                        </span>
+                      </span>
+                      <i
+                        aria-hidden="true"
+                        className={`fi ${
+                          isExpanded
+                            ? 'fi-rr-angle-small-down'
+                            : 'fi-rr-angle-small-right'
+                        } text-sm leading-none ${sidebarCollapsed ? 'lg:hidden' : ''}`}
+                      />
+                    </button>
+
+                    {isExpanded && !sidebarCollapsed && (
+                      <div className="mt-0.5 ml-4 space-y-0.5 border-l border-slate-200 pl-2.5">
+                        {item.children.map((child) => {
+                          const childIsRoot =
+                            child.href === '/admin' ||
+                            child.href === '/society' ||
+                            child.href === '/chairman' ||
+                            child.href === '/resident';
+                          const isChildActive = childIsRoot
+                            ? pathname === child.href
+                            : pathname === child.href ||
+                              pathname.startsWith(`${child.href}/`);
+
+                          return (
+                            <Link
+                              key={child.href}
+                              href={child.href}
+                              onClick={() => setMobileOpen(false)}
+                              className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[0.82rem] font-medium transition ${
+                                isChildActive
+                                  ? 'bg-[#0f766e] text-white'
+                                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                              }`}
+                            >
+                              <i
+                                aria-hidden="true"
+                                className={`fi ${child.icon} w-3.5 shrink-0 text-center text-xs leading-none`}
+                              />
+                              <span className="truncate">{child.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               const isRoot =
                 item.href === '/admin' ||
                 item.href === '/society' ||
@@ -350,7 +458,7 @@ export function DashboardShell({
         </nav>
 
         {/* Bottom Logout */}
-        <div className="border-t border-slate-200 p-3">
+        <div className="shrink-0 border-t border-slate-200 p-3">
           <button
             type="button"
             title="Logout"
