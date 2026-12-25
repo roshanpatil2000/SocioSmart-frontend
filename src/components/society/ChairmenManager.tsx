@@ -1,7 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  PaginationBar,
+  SortableHeader,
+  TableSearchInput,
+  useTableSort,
+} from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 import { ROLES } from '@/lib/constants';
@@ -82,6 +88,38 @@ export function ChairmenManager() {
   const [designation, setDesignation] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+      (r) =>
+        r.user.name.toLowerCase().includes(q) ||
+        r.user.email.toLowerCase().includes(q) ||
+        r.building.name.toLowerCase().includes(q) ||
+        (r.wing?.name ?? '').toLowerCase().includes(q) ||
+        (r.designation ?? '').toLowerCase().includes(q),
+    );
+  }, [rows, search]);
+
+  const table = useTableSort(
+    filteredRows,
+    useCallback(
+      (
+        row: AssignmentRow,
+        key: 'name' | 'role' | 'scope' | 'designation' | 'status',
+      ) => {
+        if (key === 'name') return row.user.name;
+        if (key === 'role') return row.user.role.displayName;
+        if (key === 'scope') return `${row.building.name} ${row.wing?.name ?? ''}`;
+        if (key === 'designation') return row.designation ?? '';
+        return row.status;
+      },
+      [],
+    ),
+    { key: 'scope', direction: 'asc' },
+  );
 
   const loadWingsForBuilding = useCallback(async (bId: string) => {
     if (!bId) {
@@ -421,6 +459,14 @@ export function ChairmenManager() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <TableSearchInput
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            table.setPage(1);
+          }}
+          placeholder="Search user, building, wing..."
+        />
         {isSuperAdmin && (
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <span className="font-medium">Society:</span>
@@ -467,15 +513,15 @@ export function ChairmenManager() {
 
       {/* Table */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
+        <div className="max-h-[60vh] overflow-auto">
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
               <tr>
-                <th className="px-4 py-3">User</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Scope</th>
-                <th className="px-4 py-3">Designation</th>
-                <th className="px-4 py-3">Status</th>
+                <SortableHeader label="User" sortKey="name" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Role" sortKey="role" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Scope" sortKey="scope" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Designation" sortKey="designation" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Status" sortKey="status" sort={table.sort} onToggle={table.toggleSort} />
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -489,19 +535,18 @@ export function ChairmenManager() {
                     Loading assignments…
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : table.paginatedRows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
                     className="px-4 py-10 text-center text-slate-500"
                   >
-                    No building or wing assignments yet. Click &ldquo;Assign
-                    Manager&rdquo; to get started.
+                    No building or wing assignments found.
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/70">
+                table.paginatedRows.map((row) => (
+                  <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <div className="font-medium text-slate-900">
                         {row.user.name}
@@ -571,6 +616,14 @@ export function ChairmenManager() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={table.page}
+          totalPages={table.totalPages}
+          totalItems={table.totalItems}
+          pageSize={table.pageSize}
+          onPageChange={table.setPage}
+          onPageSizeChange={table.setPageSize}
+        />
       </div>
 
       {/* Create / Edit Modal */}

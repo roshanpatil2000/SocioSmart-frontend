@@ -1,7 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  PaginationBar,
+  SortableHeader,
+  TableSearchInput,
+  useTableSort,
+} from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 import {
@@ -61,6 +67,31 @@ export function SocietiesTable() {
   const [fieldErrors, setFieldErrors] = useState<SocietyFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | SocietyStatus>('all');
+  const [search, setSearch] = useState('');
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (statusFilter !== 'all' && row.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        row.name.toLowerCase().includes(q) ||
+        row.code.toLowerCase().includes(q) ||
+        row.city.toLowerCase().includes(q) ||
+        row.state.toLowerCase().includes(q) ||
+        row.email.toLowerCase().includes(q)
+      );
+    });
+  }, [rows, statusFilter, search]);
+
+  const table = useTableSort(
+    filteredRows,
+    useCallback((row: SocietyRow, key: 'code' | 'name' | 'city' | 'email' | 'status') => {
+      return row[key];
+    }, []),
+    { key: 'name', direction: 'asc' },
+  );
 
   const loadRows = useCallback(async () => {
     setLoading(true);
@@ -298,16 +329,46 @@ export function SocietiesTable() {
         </div>
       )}
 
+      {/* Search & Status Filter */}
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <TableSearchInput
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            table.setPage(1);
+          }}
+          placeholder="Search name, code, city, email..."
+        />
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <span className="font-medium">Status:</span>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as 'all' | SocietyStatus);
+              table.setPage(1);
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+          >
+            <option value="all">All</option>
+            {STATUS_OPTIONS.map((opt) => (
+              <option key={opt} value={opt} className="capitalize">
+                {opt}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-        <div className="overflow-x-auto">
+        <div className="max-h-[60vh] overflow-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-3">Code</th>
-                <th className="px-4 py-3">Society</th>
-                <th className="px-4 py-3">Location</th>
-                <th className="px-4 py-3">Contact</th>
-                <th className="px-4 py-3">Status</th>
+                <SortableHeader label="Code" sortKey="code" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Society" sortKey="name" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Location" sortKey="city" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Contact" sortKey="email" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Status" sortKey="status" sort={table.sort} onToggle={table.toggleSort} />
                 <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
@@ -321,18 +382,17 @@ export function SocietiesTable() {
                     Loading societies...
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : table.paginatedRows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
                     className="px-4 py-10 text-center text-slate-500"
                   >
-                    No societies yet. Click &ldquo;Add Society&rdquo; to create
-                    the first one.
+                    No societies found.
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
+                table.paginatedRows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">
                       {row.code}
@@ -399,6 +459,14 @@ export function SocietiesTable() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={table.page}
+          totalPages={table.totalPages}
+          totalItems={table.totalItems}
+          pageSize={table.pageSize}
+          onPageChange={table.setPage}
+          onPageSizeChange={table.setPageSize}
+        />
       </div>
 
       {/* Create / Edit Modal */}

@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  PaginationBar,
+  SortableHeader,
+  TableSearchInput,
+  useTableSort,
+} from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -39,6 +45,7 @@ export function DemoRequestsTable() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | DemoStatus>('all');
+  const [search, setSearch] = useState('');
   const [savingId, setSavingId] = useState<number | null>(null);
   const [activeNoteRow, setActiveNoteRow] = useState<DemoRequestRow | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
@@ -127,8 +134,31 @@ export function DemoRequestsTable() {
     setActiveNoteRow(null);
   }
 
-  const visibleRows =
-    filter === 'all' ? rows : rows.filter((row) => row.status === filter);
+  const visibleRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (filter !== 'all' && row.status !== filter) return false;
+      if (!q) return true;
+      return (
+        row.societyName.toLowerCase().includes(q) ||
+        row.contactPerson.toLowerCase().includes(q) ||
+        row.email.toLowerCase().includes(q) ||
+        (row.city ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [rows, filter, search]);
+
+  const table = useTableSort(
+    visibleRows,
+    useCallback(
+      (
+        row: DemoRequestRow,
+        key: 'id' | 'societyName' | 'contactPerson' | 'unitsCount' | 'status',
+      ) => row[key],
+      [],
+    ),
+    { key: 'id', direction: 'desc' },
+  );
 
   return (
     <div className="space-y-5">
@@ -152,22 +182,35 @@ export function DemoRequestsTable() {
         </button>
       </div>
 
-      {/* Filter chips */}
-      <div className="flex flex-wrap gap-2">
-        {(['all', ...STATUS_OPTIONS] as const).map((status) => (
-          <button
-            key={status}
-            type="button"
-            onClick={() => setFilter(status)}
-            className={`rounded-full px-3.5 py-1 text-xs font-semibold capitalize transition ${
-              filter === status
-                ? 'bg-[#0f766e] text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            {status}
-          </button>
-        ))}
+      {/* Filter chips & search */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(['all', ...STATUS_OPTIONS] as const).map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => {
+                setFilter(status);
+                table.setPage(1);
+              }}
+              className={`rounded-full px-3.5 py-1 text-xs font-semibold capitalize transition ${
+                filter === status
+                  ? 'bg-[#0f766e] text-white'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {status}
+            </button>
+          ))}
+        </div>
+        <TableSearchInput
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            table.setPage(1);
+          }}
+          placeholder="Search society, contact, email..."
+        />
       </div>
 
       {error && (
@@ -180,15 +223,15 @@ export function DemoRequestsTable() {
       )}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-        <div className="overflow-x-auto">
+        <div className="max-h-[60vh] overflow-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">Society</th>
-                <th className="px-4 py-3">Contact</th>
-                <th className="px-4 py-3">Flats</th>
-                <th className="px-4 py-3">Status</th>
+                <SortableHeader label="ID" sortKey="id" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Society" sortKey="societyName" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Contact" sortKey="contactPerson" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Flats" sortKey="unitsCount" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Status" sortKey="status" sort={table.sort} onToggle={table.toggleSort} />
                 <th className="px-4 py-3">Message</th>
                 <th className="px-4 py-3">Actions</th>
               </tr>
@@ -203,7 +246,7 @@ export function DemoRequestsTable() {
                     Loading demo requests...
                   </td>
                 </tr>
-              ) : visibleRows.length === 0 ? (
+              ) : table.paginatedRows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={7}
@@ -213,7 +256,7 @@ export function DemoRequestsTable() {
                   </td>
                 </tr>
               ) : (
-                visibleRows.map((row) => (
+                table.paginatedRows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-semibold text-slate-700">
                       #{row.id}
@@ -276,6 +319,14 @@ export function DemoRequestsTable() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={table.page}
+          totalPages={table.totalPages}
+          totalItems={table.totalItems}
+          pageSize={table.pageSize}
+          onPageChange={table.setPage}
+          onPageSizeChange={table.setPageSize}
+        />
       </div>
 
       {/* Notes Modal */}

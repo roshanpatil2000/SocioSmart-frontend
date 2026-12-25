@@ -1,7 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  PaginationBar,
+  SortableHeader,
+  TableSearchInput,
+  useTableSort,
+} from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 
@@ -48,7 +54,34 @@ export function UsersManager() {
   const [filterSocietyId, setFilterSocietyId] = useState('');
   const [filterRole, setFilterRole] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [search, setSearch] = useState('');
   const [rows, setRows] = useState<UserRow[]>([]);
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+      (row) =>
+        row.name.toLowerCase().includes(q) ||
+        row.email.toLowerCase().includes(q) ||
+        (row.phone ?? '').toLowerCase().includes(q) ||
+        row.role.displayName.toLowerCase().includes(q) ||
+        (row.society?.name ?? '').toLowerCase().includes(q),
+    );
+  }, [rows, search]);
+
+  const table = useTableSort(
+    filteredRows,
+    useCallback(
+      (row: UserRow, key: 'name' | 'role' | 'society' | 'status') => {
+        if (key === 'role') return row.role.displayName;
+        if (key === 'society') return row.society?.name ?? '';
+        return row[key];
+      },
+      [],
+    ),
+    { key: 'name', direction: 'asc' },
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<number | null>(null);
@@ -276,6 +309,14 @@ export function UsersManager() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <TableSearchInput
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            table.setPage(1);
+          }}
+          placeholder="Search name, email, phone..."
+        />
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <span className="font-medium">Society:</span>
           <select
@@ -346,14 +387,14 @@ export function UsersManager() {
 
       {/* Table */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
+        <div className="max-h-[60vh] overflow-auto">
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
               <tr>
-                <th className="px-4 py-3">User</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Society</th>
-                <th className="px-4 py-3">Status</th>
+                <SortableHeader label="User" sortKey="name" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Role" sortKey="role" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Society" sortKey="society" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Status" sortKey="status" sort={table.sort} onToggle={table.toggleSort} />
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -367,7 +408,7 @@ export function UsersManager() {
                     Loading users…
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : table.paginatedRows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
@@ -377,8 +418,8 @@ export function UsersManager() {
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/70">
+                table.paginatedRows.map((row) => (
+                  <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <div className="font-medium text-slate-900">
                         {row.name}
@@ -459,6 +500,14 @@ export function UsersManager() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={table.page}
+          totalPages={table.totalPages}
+          totalItems={table.totalItems}
+          pageSize={table.pageSize}
+          onPageChange={table.setPage}
+          onPageSizeChange={table.setPageSize}
+        />
       </div>
 
       {/* Create / Edit Modal */}
