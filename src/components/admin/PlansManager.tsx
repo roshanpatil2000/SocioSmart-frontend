@@ -156,7 +156,6 @@ function addMonthsIso(startIso: string, months: number): string {
 
 export function PlansManager() {
   const [activeTab, setActiveTab] = useState<TabKey>('plans');
-  const [billingView, setBillingView] = useState<'yearly' | 'monthly'>('yearly');
 
   const [plans, setPlans] = useState<PlanRow[]>([]);
   const [societies, setSocieties] = useState<SocietySubscriptionRow[]>([]);
@@ -603,67 +602,12 @@ export function PlansManager() {
             No subscription plans configured yet.
           </div>
         ) : (
-          <div className="space-y-5">
-            {/* Annually / Monthly Segmented Toggle */}
-            {(() => {
-              const savingsPcts = plans
-                .map((p) => {
-                  const monthlyAnnualized = Number(p.price ?? 0) * 12;
-                  const yearly = Number(p.priceYearly ?? 0);
-                  if (monthlyAnnualized <= 0 || yearly <= 0 || yearly >= monthlyAnnualized) {
-                    return 0;
-                  }
-                  return Math.round(
-                    ((monthlyAnnualized - yearly) / monthlyAnnualized) * 100,
-                  );
-                })
-                .filter((pct) => pct > 0);
-              const maxSavingsPct =
-                savingsPcts.length > 0 ? Math.max(...savingsPcts) : 0;
-
-              return (
-                <div className="flex justify-center">
-                  <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-sm">
-                    <button
-                      type="button"
-                      onClick={() => setBillingView('yearly')}
-                      className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                        billingView === 'yearly'
-                          ? 'bg-slate-100 text-slate-900 shadow-sm'
-                          : 'text-slate-500 hover:text-slate-900'
-                      }`}
-                    >
-                      <span>Annually</span>
-                      {maxSavingsPct > 0 && (
-                        <span className="rounded-full border border-transparent bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-green-800">
-                          Save {maxSavingsPct}%
-                        </span>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBillingView('monthly')}
-                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                        billingView === 'monthly'
-                          ? 'bg-slate-100 text-slate-900 shadow-sm'
-                          : 'text-slate-500 hover:text-slate-900'
-                      }`}
-                    >
-                      Monthly
-                    </button>
-                  </div>
-                </div>
-              );
-            })()}
-
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {plans.map((plan) => {
               const featuresList = parseFeatures(plan.features);
               const isEnabled = plan.isEnabled !== false;
               const monthlyPrice = Number(plan.price ?? 0);
               const yearlyDisplay = Number(plan.priceYearly ?? 0);
-              const showYearly = billingView === 'yearly' && yearlyDisplay > 0;
-              const heroPrice = showYearly ? yearlyDisplay / 12 : monthlyPrice;
 
               return (
                 <div
@@ -691,29 +635,18 @@ export function PlansManager() {
                   {/* Card Body */}
                   <div className="flex-1 space-y-4 p-5">
                     <div>
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-3xl font-extrabold tracking-tight text-slate-900">
-                          {formatINR(heroPrice)}
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-3xl font-extrabold text-slate-900">
+                          {formatINR(monthlyPrice)}
                         </span>
                         <span className="text-sm text-slate-500">/ month</span>
                       </div>
                       <div className="mt-1 text-xs text-slate-500">
-                        {showYearly ? (
-                          <span>
-                            <strong className="text-slate-800">
-                              {formatINR(yearlyDisplay)}
-                            </strong>{' '}
-                            billed annually
-                          </span>
-                        ) : (
-                          <span>
-                            Billed monthly &bull;{' '}
-                            <strong className="text-slate-800">
-                              {formatINR(monthlyPrice * 12)}
-                            </strong>{' '}
-                            / year
-                          </span>
-                        )}
+                        or{' '}
+                        <strong className="text-slate-800">
+                          {formatINR(yearlyDisplay)}
+                        </strong>{' '}
+                        / year
                       </div>
                     </div>
 
@@ -862,7 +795,6 @@ export function PlansManager() {
                 </div>
               );
             })}
-            </div>
           </div>
         ))}
 
