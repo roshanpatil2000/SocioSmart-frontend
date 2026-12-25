@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   getStoredUser,
@@ -56,9 +57,13 @@ export default function SelectPortalPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#f4f5f7] px-4 py-12">
       <div className="w-full max-w-2xl">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[#0f766e] text-lg font-bold text-white shadow-sm">
-            S
-          </div>
+          <Image
+            src="/images/favicon.svg"
+            alt="SocioSmart"
+            width={48}
+            height={48}
+            className="mx-auto mb-3 h-12 w-12 rounded-xl"
+          />
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Welcome back, {user.name}
           </h1>
