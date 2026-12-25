@@ -1,7 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  PaginationBar,
+  SortableHeader,
+  TableSearchInput,
+  useTableSort,
+} from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 import { ROLES } from '@/lib/constants';
@@ -39,6 +45,30 @@ export function BuildingsManager() {
   const [description, setDescription] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.description ?? '').toLowerCase().includes(q),
+    );
+  }, [rows, search]);
+
+  const table = useTableSort(
+    filteredRows,
+    useCallback(
+      (row: BuildingRow, key: 'name' | 'totalFloors' | 'wings' | 'units') => {
+        if (key === 'wings') return row._count?.wings ?? 0;
+        if (key === 'units') return row._count?.units ?? 0;
+        return row[key];
+      },
+      [],
+    ),
+    { key: 'name', direction: 'asc' },
+  );
 
   const fetchBuildings = useCallback(async (societyId?: string) => {
     setLoading(true);
@@ -276,15 +306,26 @@ export function BuildingsManager() {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <TableSearchInput
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            table.setPage(1);
+          }}
+          placeholder="Search block name, description..."
+        />
+      </div>
+
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-3">Block Name</th>
-                <th className="px-4 py-3">Floors</th>
-                <th className="px-4 py-3">Wings</th>
-                <th className="px-4 py-3">Units</th>
+                <SortableHeader label="Block Name" sortKey="name" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Floors" sortKey="totalFloors" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Wings" sortKey="wings" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Units" sortKey="units" sort={table.sort} onToggle={table.toggleSort} />
                 <th className="px-4 py-3">Description</th>
                 <th className="px-4 py-3">Actions</th>
               </tr>
@@ -308,17 +349,17 @@ export function BuildingsManager() {
                     Create a society first before adding blocks.
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : table.paginatedRows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
                     className="px-4 py-10 text-center text-slate-500"
                   >
-                    No blocks yet. Click &ldquo;Add Block&rdquo; to create one.
+                    No blocks found.
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
+                table.paginatedRows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-semibold text-slate-900">
                       {row.name}
@@ -354,6 +395,14 @@ export function BuildingsManager() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={table.page}
+          totalPages={table.totalPages}
+          totalItems={table.totalItems}
+          pageSize={table.pageSize}
+          onPageChange={table.setPage}
+          onPageSizeChange={table.setPageSize}
+        />
       </div>
 
       {modalOpen &&

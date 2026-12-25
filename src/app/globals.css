@@ -106,7 +106,8 @@ body {
   border-color: rgba(59, 130, 246, 0.4);
 }
 
-[data-theme="dark"] select.bg-purple-100 {
+[data-theme="dark"] select.bg-purple-100,
+[data-theme="dark"] select.bg-violet-100 {
   background-color: rgba(147, 51, 234, 0.22);
   color: #d8b4fe;
   border-color: rgba(168, 85, 247, 0.4);

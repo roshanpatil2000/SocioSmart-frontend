@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  PaginationBar,
+  SortableHeader,
+  TableSearchInput,
+  useTableSort,
+} from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -22,8 +28,34 @@ const LIMIT_OPTIONS = [25, 50, 100, 200] as const;
 export function AuditLogsTable() {
   const [rows, setRows] = useState<AuditLogRow[]>([]);
   const [limit, setLimit] = useState<number>(50);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+      (row) =>
+        row.action.toLowerCase().includes(q) ||
+        (row.actorName ?? '').toLowerCase().includes(q) ||
+        (row.actorEmail ?? '').toLowerCase().includes(q) ||
+        (row.societyName ?? '').toLowerCase().includes(q) ||
+        (row.details ?? '').toLowerCase().includes(q),
+    );
+  }, [rows, search]);
+
+  const table = useTableSort(
+    filteredRows,
+    useCallback(
+      (
+        row: AuditLogRow,
+        key: 'createdAt' | 'action' | 'actorName' | 'societyName' | 'ipAddress',
+      ) => row[key] ?? '',
+      [],
+    ),
+    { key: 'createdAt', direction: 'desc' },
+  );
 
   const loadRows = useCallback(async (requestedLimit: number) => {
     setLoading(true);
@@ -126,17 +158,28 @@ export function AuditLogsTable() {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <TableSearchInput
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            table.setPage(1);
+          }}
+          placeholder="Search action, actor, society, details..."
+        />
+      </div>
+
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-3">Time</th>
-                <th className="px-4 py-3">Action</th>
-                <th className="px-4 py-3">Actor</th>
-                <th className="px-4 py-3">Society</th>
+                <SortableHeader label="Time" sortKey="createdAt" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Action" sortKey="action" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Actor" sortKey="actorName" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Society" sortKey="societyName" sort={table.sort} onToggle={table.toggleSort} />
                 <th className="px-4 py-3">Details</th>
-                <th className="px-4 py-3">IP</th>
+                <SortableHeader label="IP" sortKey="ipAddress" sort={table.sort} onToggle={table.toggleSort} />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -149,7 +192,7 @@ export function AuditLogsTable() {
                     Loading audit logs...
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : table.paginatedRows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
@@ -159,7 +202,7 @@ export function AuditLogsTable() {
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
+                table.paginatedRows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
                       {new Date(row.createdAt).toLocaleString()}
@@ -194,6 +237,14 @@ export function AuditLogsTable() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={table.page}
+          totalPages={table.totalPages}
+          totalItems={table.totalItems}
+          pageSize={table.pageSize}
+          onPageChange={table.setPage}
+          onPageSizeChange={table.setPageSize}
+        />
       </div>
     </div>
   );

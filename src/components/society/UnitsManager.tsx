@@ -1,7 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  PaginationBar,
+  SortableHeader,
+  TableSearchInput,
+  useTableSort,
+} from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 import { ROLES } from '@/lib/constants';
@@ -73,6 +79,45 @@ export function UnitsManager() {
   const [monthlyMaintenance, setMonthlyMaintenance] = useState('0');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | UnitStatus>('all');
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        r.unitNumber.toLowerCase().includes(q) ||
+        r.type.toLowerCase().includes(q) ||
+        (r.wing?.name ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [rows, search, statusFilter]);
+
+  const table = useTableSort(
+    filteredRows,
+    useCallback(
+      (
+        row: UnitRow,
+        key:
+          | 'unitNumber'
+          | 'floor'
+          | 'wing'
+          | 'type'
+          | 'squareFeet'
+          | 'monthlyMaintenance'
+          | 'status',
+      ) => {
+        if (key === 'wing') return row.wing?.name ?? '';
+        if (key === 'monthlyMaintenance') return Number(row.monthlyMaintenance);
+        if (key === 'squareFeet') return row.squareFeet ?? 0;
+        return row[key];
+      },
+      [],
+    ),
+    { key: 'floor', direction: 'asc' },
+  );
 
   const loadUnits = useCallback(async (bId: string, wId?: string) => {
     if (!bId) {
@@ -450,18 +495,47 @@ export function UnitsManager() {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <TableSearchInput
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            table.setPage(1);
+          }}
+          placeholder="Search unit #, wing, type..."
+        />
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <span className="font-medium">Status:</span>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as 'all' | UnitStatus);
+              table.setPage(1);
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+          >
+            <option value="all">All</option>
+            {STATUS_OPTIONS.map((opt) => (
+              <option key={opt} value={opt} className="capitalize">
+                {opt}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[740px] text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-3">Unit #</th>
-                <th className="px-4 py-3">Floor</th>
-                <th className="px-4 py-3">Wing</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Sq. Ft.</th>
-                <th className="px-4 py-3">Maintenance</th>
-                <th className="px-4 py-3">Status</th>
+                <SortableHeader label="Unit #" sortKey="unitNumber" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Floor" sortKey="floor" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Wing" sortKey="wing" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Type" sortKey="type" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Sq. Ft." sortKey="squareFeet" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Maintenance" sortKey="monthlyMaintenance" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Status" sortKey="status" sort={table.sort} onToggle={table.toggleSort} />
                 <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
@@ -484,17 +558,17 @@ export function UnitsManager() {
                     Create a block first before adding flats.
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : table.paginatedRows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={8}
                     className="px-4 py-10 text-center text-slate-500"
                   >
-                    No flats yet. Click &ldquo;Add Flat&rdquo; to create one.
+                    No flats found.
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
+                table.paginatedRows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-semibold text-slate-900">
                       {row.unitNumber}
@@ -548,6 +622,14 @@ export function UnitsManager() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={table.page}
+          totalPages={table.totalPages}
+          totalItems={table.totalItems}
+          pageSize={table.pageSize}
+          onPageChange={table.setPage}
+          onPageSizeChange={table.setPageSize}
+        />
       </div>
 
       {modalOpen &&
