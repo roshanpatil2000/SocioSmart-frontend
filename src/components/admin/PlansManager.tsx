@@ -1560,7 +1560,6 @@ export function PlansManager() {
                     {[
                       { months: 1, label: '1 Month' },
                       { months: 3, label: '3 Months' },
-                      { months: 5, label: '5 Months (Custom)' },
                       { months: 6, label: '6 Months' },
                       { months: 12, label: '12 Months (1 Year)' },
                       { months: 24, label: '24 Months (2 Years)' },
@@ -1574,9 +1573,7 @@ export function PlansManager() {
                           className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
                             active
                               ? 'border-[#0f766e] bg-[#0f766e] text-white'
-                              : preset.months === 5
-                                ? 'border-[#0f766e]/40 bg-white text-slate-700 hover:bg-slate-50'
-                                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                           }`}
                         >
                           {preset.label}
