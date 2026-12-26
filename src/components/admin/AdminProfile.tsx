@@ -252,10 +252,11 @@ export function AdminProfile() {
                 <input
                   id="profileCurrentPassword"
                   type="password"
+                  autoComplete="new-password"
                   value={currentPasswordForContact}
                   onChange={(e) => setCurrentPasswordForContact(e.target.value)}
                   placeholder="Enter current password to authorize email/phone change"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
                 />
                 <p className="mt-1.5 text-[11px] text-slate-500">
                   To protect your account, modifying your email address or phone
