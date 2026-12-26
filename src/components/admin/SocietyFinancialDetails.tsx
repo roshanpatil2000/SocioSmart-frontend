@@ -193,6 +193,30 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
         ? 'Pending Details'
         : 'Expense Details';
 
+  const tabTotal =
+    tab === 'collection'
+      ? filteredPayments.reduce((s, p) => s + Number(p.amount), 0)
+      : tab === 'pending'
+        ? filteredPending.reduce(
+            (s, b) => s + Math.max(0, Number(b.amount) - Number(b.paidAmount)),
+            0,
+          )
+        : filteredExpenses.reduce((s, e) => s + Number(e.amount), 0);
+
+  const tabTotalColor =
+    tab === 'collection'
+      ? 'text-green-600'
+      : tab === 'pending'
+        ? 'text-red-500'
+        : 'text-amber-600';
+
+  const tabTotalLabel =
+    tab === 'collection'
+      ? 'Total Collection:'
+      : tab === 'pending'
+        ? 'Total Pending:'
+        : 'Total Expenses:';
+
   return (
     <div className="space-y-5 print:space-y-4 print:text-slate-900">
       {/* Print-Only Formal Header */}
@@ -367,7 +391,10 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
               : tab === 'pending'
                 ? filteredPending.length
                 : filteredExpenses.length}{' '}
-            records
+            records{' '}
+            <span className={`ml-2 font-bold ${tabTotalColor}`}>
+              Total: {formatMoney(tabTotal, symbol)}
+            </span>
           </span>
         </div>
 
@@ -530,6 +557,24 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
                 ))
               )}
             </tbody>
+            {!loading &&
+              ((tab === 'collection' && filteredPayments.length > 0) ||
+                (tab === 'pending' && filteredPending.length > 0) ||
+                (tab === 'expense' && filteredExpenses.length > 0)) && (
+                <tfoot className="border-t-2 border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-600">
+                  <tr>
+                    <td
+                      colSpan={tab === 'collection' ? 6 : tab === 'pending' ? 5 : 4}
+                      className="px-5 py-3 text-right"
+                    >
+                      {tabTotalLabel}
+                    </td>
+                    <td className={`px-5 py-3 text-right text-sm font-extrabold ${tabTotalColor}`}>
+                      {formatMoney(tabTotal, symbol)}
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
           </table>
         </div>
       </div>
