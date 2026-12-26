@@ -22,11 +22,45 @@ type MaintenanceMode = 'flat' | 'bhk_type' | 'per_sqft' | 'custom_unit';
 type SurchargeType = 'none' | 'fixed' | 'percent';
 type PenaltyType = 'fixed' | 'percent';
 
+type ChargeFrequency = 'monthly' | 'yearly' | 'one_time';
+type ChargeAppliesTo = 'all' | 'owners_only' | 'tenants_only';
+
 interface ExtraChargeItem {
   name: string;
   amount: number;
+  frequency: ChargeFrequency;
+  month?: number | null;
+  targetPeriod?: string | null;
+  appliesTo: ChargeAppliesTo;
   enabled: boolean;
 }
+
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+const FREQUENCY_LABELS: Record<ChargeFrequency, string> = {
+  monthly: 'Monthly',
+  yearly: 'Yearly',
+  one_time: 'One-Time',
+};
+
+const APPLIES_TO_LABELS: Record<ChargeAppliesTo, string> = {
+  all: 'All Units',
+  owners_only: 'Owners Only',
+  tenants_only: 'Tenants Only',
+};
 
 interface MaintenanceConfig {
   mode: MaintenanceMode;
@@ -116,17 +150,50 @@ function parseExtraCharges(raw?: string | null): ExtraChargeItem[] {
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((item): item is ExtraChargeItem =>
+      .filter((item): item is Partial<ExtraChargeItem> =>
         Boolean(item && typeof item === 'object' && 'name' in item),
       )
-      .map((item) => ({
-        name: String(item.name ?? ''),
-        amount: Number(item.amount ?? 0),
-        enabled: item.enabled !== false,
-      }));
+      .map((item) => {
+        const frequency: ChargeFrequency =
+          item.frequency === 'yearly' || item.frequency === 'one_time'
+            ? item.frequency
+            : 'monthly';
+        const appliesTo: ChargeAppliesTo =
+          item.appliesTo === 'owners_only' || item.appliesTo === 'tenants_only'
+            ? item.appliesTo
+            : 'all';
+        return {
+          name: String(item.name ?? ''),
+          amount: Number(item.amount ?? 0),
+          frequency,
+          month:
+            frequency === 'yearly' && item.month ? Number(item.month) : null,
+          targetPeriod:
+            frequency === 'one_time' && item.targetPeriod
+              ? String(item.targetPeriod)
+              : null,
+          appliesTo,
+          enabled: item.enabled !== false,
+        };
+      });
   } catch {
     return [];
   }
+}
+
+function formatChargeSchedule(item: ExtraChargeItem): string {
+  if (item.frequency === 'yearly' && item.month && item.month >= 1 && item.month <= 12) {
+    return `Yearly · ${MONTH_NAMES[item.month - 1]}`;
+  }
+  if (item.frequency === 'one_time' && item.targetPeriod) {
+    const [year, month] = item.targetPeriod.split('-');
+    const monthIndex = Number(month) - 1;
+    if (year && monthIndex >= 0 && monthIndex < 12) {
+      return `One-Time · ${MONTH_NAMES[monthIndex]} ${year}`;
+    }
+    return `One-Time · ${item.targetPeriod}`;
+  }
+  return FREQUENCY_LABELS[item.frequency];
 }
 
 const MODE_OPTIONS: {
@@ -200,6 +267,17 @@ export function SocietyBilling() {
   const [extraCharges, setExtraCharges] = useState<ExtraChargeItem[]>([]);
   const [newChargeName, setNewChargeName] = useState('');
   const [newChargeAmount, setNewChargeAmount] = useState('');
+  const [newChargeFrequency, setNewChargeFrequency] =
+    useState<ChargeFrequency>('monthly');
+  const [newChargeMonth, setNewChargeMonth] = useState('4');
+  const [newChargePeriod, setNewChargePeriod] = useState(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    return `${y}-${m}`;
+  });
+  const [newChargeAppliesTo, setNewChargeAppliesTo] =
+    useState<ChargeAppliesTo>('all');
   const [savingConfig, setSavingConfig] = useState(false);
 
   const syncConfig = useCallback((cfg?: MaintenanceConfig | null) => {
@@ -383,7 +461,20 @@ export function SocietyBilling() {
     const name = newChargeName.trim();
     const amount = Number(newChargeAmount);
     if (!name || Number.isNaN(amount) || amount < 0) return;
-    setExtraCharges((prev) => [...prev, { name, amount, enabled: true }]);
+    setExtraCharges((prev) => [
+      ...prev,
+      {
+        name,
+        amount,
+        frequency: newChargeFrequency,
+        month:
+          newChargeFrequency === 'yearly' ? Number(newChargeMonth) || 1 : null,
+        targetPeriod:
+          newChargeFrequency === 'one_time' ? newChargePeriod || null : null,
+        appliesTo: newChargeAppliesTo,
+        enabled: true,
+      },
+    ]);
     setNewChargeName('');
     setNewChargeAmount('');
   }
@@ -950,48 +1041,103 @@ export function SocietyBilling() {
               )}
             </div>
 
-            {/* Additional Monthly Charges */}
+            {/* Additional Charges */}
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
               <div className="text-xs font-bold text-slate-900">
-                Additional Monthly Charges
+                Additional Charges
               </div>
               <p className="text-[11px] text-slate-500">
-                Optional CHS line items (Sinking Fund, Repair Fund, Water,
-                Parking).
+                Optional monthly, yearly (e.g., Sinking Fund, Pooja), or
+                one-time event contributions.
               </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <input
-                  type="text"
-                  value={newChargeName}
-                  onChange={(e) => setNewChargeName(e.target.value)}
-                  placeholder="Charge name"
-                  className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
-                />
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={newChargeAmount}
-                  onChange={(e) => setNewChargeAmount(e.target.value)}
-                  placeholder={`Amount (${symbol})`}
-                  className="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddExtraCharge}
-                  className="rounded-md bg-[#0f766e] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0d655f]"
-                >
-                  Add
-                </button>
+              <div className="mt-3 space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    type="text"
+                    value={newChargeName}
+                    onChange={(e) => setNewChargeName(e.target.value)}
+                    placeholder="Charge name (e.g. Sinking Fund)"
+                    className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={newChargeAmount}
+                    onChange={(e) => setNewChargeAmount(e.target.value)}
+                    placeholder={`Amount (${symbol})`}
+                    className="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Charge frequency"
+                    value={newChargeFrequency}
+                    onChange={(e) =>
+                      setNewChargeFrequency(e.target.value as ChargeFrequency)
+                    }
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
+                    <option value="one_time">One-Time</option>
+                  </select>
+
+                  {newChargeFrequency === 'yearly' && (
+                    <select
+                      aria-label="Yearly billing month"
+                      value={newChargeMonth}
+                      onChange={(e) => setNewChargeMonth(e.target.value)}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                    >
+                      {MONTH_NAMES.map((m, idx) => (
+                        <option key={m} value={idx + 1}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  {newChargeFrequency === 'one_time' && (
+                    <input
+                      type="month"
+                      aria-label="Target month and year"
+                      value={newChargePeriod}
+                      onChange={(e) => setNewChargePeriod(e.target.value)}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                    />
+                  )}
+
+                  <select
+                    aria-label="Applies to"
+                    value={newChargeAppliesTo}
+                    onChange={(e) =>
+                      setNewChargeAppliesTo(e.target.value as ChargeAppliesTo)
+                    }
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                  >
+                    <option value="all">All Units</option>
+                    <option value="owners_only">Owners Only</option>
+                    <option value="tenants_only">Tenants Only</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={handleAddExtraCharge}
+                    className="ml-auto rounded-md bg-[#0f766e] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0d655f]"
+                  >
+                    Add
+                  </button>
+                </div>
               </div>
               {extraCharges.length > 0 && (
                 <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
                   {extraCharges.map((item, idx) => (
                     <div
                       key={`${item.name}-${idx}`}
-                      className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
                     >
-                      <label className="flex items-center gap-2 text-slate-800">
+                      <label className="flex flex-wrap items-center gap-2 text-slate-800">
                         <input
                           type="checkbox"
                           checked={item.enabled}
@@ -1013,6 +1159,14 @@ export function SocietyBilling() {
                         >
                           {item.name}
                         </span>
+                        <span className="rounded-full bg-[#0f766e]/10 px-2 py-0.5 text-[10px] font-semibold text-[#0f766e]">
+                          {formatChargeSchedule(item)}
+                        </span>
+                        {item.appliesTo !== 'all' && (
+                          <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                            {APPLIES_TO_LABELS[item.appliesTo]}
+                          </span>
+                        )}
                       </label>
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-slate-900">
