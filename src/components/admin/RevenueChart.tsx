@@ -141,14 +141,21 @@ export function RevenueChart() {
       }
     }
 
-    return Array.from(map.entries())
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([period, val]) => ({
-        period,
-        label: formatPeriodLabel(period),
+    // Always render the last 6 months, defaulting months without data to 0
+    const now = new Date();
+    const last6: ChartPoint[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const val = map.get(key) ?? { revenue: 0, onboarded: 0 };
+      last6.push({
+        period: key,
+        label: formatPeriodLabel(key),
         revenue: val.revenue,
         onboarded: val.onboarded,
-      }));
+      });
+    }
+    return last6;
   }, [societies, subHistory]);
 
   const maxRevenue = Math.max(1, ...points.map((p) => p.revenue));
