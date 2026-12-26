@@ -1,5 +1,7 @@
-import { ComingSoon } from '@/components/common/ComingSoon';
+import { SocietyBilling } from '@/components/admin/SocietyBilling';
+
 export const instant = false;
-export default function Page() {
-  return <ComingSoon title="Society Billing — Coming Soon" />;
+
+export default function AdminBillingPage() {
+  return <SocietyBilling />;
 }
