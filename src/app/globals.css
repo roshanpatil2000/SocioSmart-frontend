@@ -448,13 +448,17 @@ select.rounded-full {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 }
 
-/* Hide sidebar scrollbar visually while keeping scroll working with zero layout shift */
+/* Hide sidebar & main page scrollbars visually while keeping scroll working */
+html,
+body,
 aside nav,
 aside .overflow-y-auto {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
 aside nav::-webkit-scrollbar,
 aside .overflow-y-auto::-webkit-scrollbar {
   display: none;
