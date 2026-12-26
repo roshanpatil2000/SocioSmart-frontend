@@ -101,7 +101,6 @@ const BILL_CATEGORY_BADGE: Record<string, string> = {
 export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
   const [data, setData] = useState<BillingSummary | null>(null);
   const [tab, setTab] = useState<DrillTab>('collection');
-  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -151,40 +150,14 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
     [data?.expenses],
   );
 
-  const q = search.trim().toLowerCase();
+  const filteredPayments = useMemo(
+    () => data?.payments ?? [],
+    [data?.payments],
+  );
 
-  const filteredPayments = useMemo(() => {
-    const list = data?.payments ?? [];
-    if (!q) return list;
-    return list.filter(
-      (p) =>
-        p.receiptNumber.toLowerCase().includes(q) ||
-        p.unit.unitNumber.toLowerCase().includes(q) ||
-        (p.bill?.billNumber ?? '').toLowerCase().includes(q) ||
-        p.method.toLowerCase().includes(q),
-    );
-  }, [data?.payments, q]);
+  const filteredPending = useMemo(() => pendingBills, [pendingBills]);
 
-  const filteredPending = useMemo(() => {
-    if (!q) return pendingBills;
-    return pendingBills.filter(
-      (b) =>
-        b.billNumber.toLowerCase().includes(q) ||
-        b.unit.unitNumber.toLowerCase().includes(q) ||
-        b.billingMonth.toLowerCase().includes(q) ||
-        (b.notes ?? '').toLowerCase().includes(q),
-    );
-  }, [pendingBills, q]);
-
-  const filteredExpenses = useMemo(() => {
-    if (!q) return activeExpenses;
-    return activeExpenses.filter(
-      (e) =>
-        e.title.toLowerCase().includes(q) ||
-        e.category.toLowerCase().includes(q) ||
-        (e.notes ?? '').toLowerCase().includes(q),
-    );
-  }, [activeExpenses, q]);
+  const filteredExpenses = useMemo(() => activeExpenses, [activeExpenses]);
 
   const tabTitle =
     tab === 'collection'
@@ -305,76 +278,25 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
         </div>
       )}
 
-      {/* 4 Summary KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 print:gap-2.5">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm print:p-3">
-          <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-            Total Collected
-          </div>
-          <div className="mt-1.5 text-2xl font-extrabold text-green-500 print:text-base">
-            {formatMoney(data?.kpis.totalCollection ?? 0, symbol)}
-          </div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm print:p-3">
-          <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-            Total Pending
-          </div>
-          <div className="mt-1.5 text-2xl font-extrabold text-red-500 print:text-base">
-            {formatMoney(data?.kpis.totalPending ?? 0, symbol)}
-          </div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm print:p-3">
-          <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-            Total Expenses
-          </div>
-          <div className="mt-1.5 text-2xl font-extrabold text-amber-500 print:text-base">
-            {formatMoney(data?.kpis.totalExpenses ?? 0, symbol)}
-          </div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm print:p-3">
-          <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-            Current Balance
-          </div>
-          <div
-            className={`mt-1.5 text-2xl font-extrabold print:text-base ${
-              (data?.kpis.currentBalance ?? 0) < 0
-                ? 'text-red-500'
-                : 'text-[#0f766e]'
-            }`}
-          >
-            {formatMoney(data?.kpis.currentBalance ?? 0, symbol)}
-          </div>
-        </div>
-      </div>
-
-      {/* 3 Drill-Down Tabs with Counts + Search */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center print:hidden">
-        <div className="flex flex-wrap gap-2">
-          <TabButton
-            active={tab === 'collection'}
-            label="Collection Details"
-            count={data?.payments.length ?? 0}
-            onClick={() => setTab('collection')}
-          />
-          <TabButton
-            active={tab === 'pending'}
-            label="Pending Details"
-            count={pendingBills.length}
-            onClick={() => setTab('pending')}
-          />
-          <TabButton
-            active={tab === 'expense'}
-            label="Expense Details"
-            count={activeExpenses.length}
-            onClick={() => setTab('expense')}
-          />
-        </div>
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search receipt, unit, bill #, title..."
-          className="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+      {/* 3 Drill-Down Tabs with Counts */}
+      <div className="flex flex-wrap gap-2 print:hidden">
+        <TabButton
+          active={tab === 'collection'}
+          label="Collection Details"
+          count={data?.payments.length ?? 0}
+          onClick={() => setTab('collection')}
+        />
+        <TabButton
+          active={tab === 'pending'}
+          label="Pending Details"
+          count={pendingBills.length}
+          onClick={() => setTab('pending')}
+        />
+        <TabButton
+          active={tab === 'expense'}
+          label="Expense Details"
+          count={activeExpenses.length}
+          onClick={() => setTab('expense')}
         />
       </div>
 
