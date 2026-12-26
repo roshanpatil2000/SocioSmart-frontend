@@ -56,6 +56,12 @@ interface DemoRequestRow {
   createdAt: string;
 }
 
+interface ActiveSubscriptionRow {
+  id: number;
+  status: string;
+  plan?: { price?: string | number | null } | null;
+}
+
 interface SubscriptionHistoryRow {
   id: number;
   changeType: string;
@@ -75,6 +81,7 @@ export function AdminOverview() {
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
   const [leads, setLeads] = useState<DemoRequestRow[]>([]);
   const [subLogs, setSubLogs] = useState<SubscriptionHistoryRow[]>([]);
+  const [activeSubs, setActiveSubs] = useState<ActiveSubscriptionRow[]>([]);
   const [billing, setBilling] = useState<BillingSummaryKpis | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -93,16 +100,22 @@ export function AdminOverview() {
       apiRequest<SubscriptionHistoryRow[]>('/subscription-plans/history', {
         headers,
       }).catch(() => []),
+      apiRequest<ActiveSubscriptionRow[]>('/subscription-plans/societies', {
+        headers,
+      }).catch(() => []),
     ])
-      .then(([socList, logList, leadList, billingSummary, historyList]) => {
-        if (!active) return;
-        setSocieties(socList);
-        setLogs(logList);
-        setLeads(leadList);
-        setBilling(billingSummary);
-        setSubLogs(Array.isArray(historyList) ? historyList.slice(0, 5) : []);
-        setLoading(false);
-      })
+      .then(
+        ([socList, logList, leadList, billingSummary, historyList, subsList]) => {
+          if (!active) return;
+          setSocieties(socList);
+          setLogs(logList);
+          setLeads(leadList);
+          setBilling(billingSummary);
+          setSubLogs(Array.isArray(historyList) ? historyList.slice(0, 5) : []);
+          setActiveSubs(Array.isArray(subsList) ? subsList : []);
+          setLoading(false);
+        },
+      )
       .catch((err: unknown) => {
         if (!active) return;
         setError(
@@ -126,12 +139,9 @@ export function AdminOverview() {
     (sum, s) => sum + Number(s._count?.units ?? 0),
     0,
   );
-  const monthlyMrr = societies
+  const monthlyMrr = activeSubs
     .filter((s) => s.status === 'active')
-    .reduce(
-      (sum, s) => sum + Number(s.plan?.price ?? s.subscriptionPlan?.price ?? 0),
-      0,
-    );
+    .reduce((sum, s) => sum + Number(s.plan?.price ?? 0), 0);
 
   const HEALTH_METRICS = [
     {
