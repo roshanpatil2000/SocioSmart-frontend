@@ -11,10 +11,9 @@ interface SocietyRow {
 
 interface SubscriptionHistoryRow {
   id: number;
-  price?: string | number;
-  amount?: string | number;
+  priceApplied?: string | number;
+  newStartDate?: string;
   createdAt?: string;
-  startDate?: string;
 }
 
 interface ChartPoint {
@@ -110,12 +109,12 @@ export function RevenueChart() {
     }
 
     for (const h of subHistory) {
-      const raw = h.startDate ?? h.createdAt;
+      const raw = h.newStartDate ?? h.createdAt;
       if (!raw) continue;
       const d = new Date(raw);
       if (Number.isNaN(d.getTime())) continue;
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      ensure(key).revenue += Number(h.price ?? h.amount ?? 0);
+      ensure(key).revenue += Number(h.priceApplied ?? 0);
     }
 
     return Array.from(map.entries())
