@@ -472,6 +472,10 @@ main .overflow-auto::-webkit-scrollbar {
   height: 0;
 }
 
+[data-theme="dark"] .bg-slate-200\/80 {
+  background-color: rgba(51, 65, 85, 0.7);
+}
+
 /* Global A4 Portrait print layout for bills, receipts, and reports */
 @page {
   size: A4 portrait;
