@@ -130,12 +130,12 @@ export function RevenueChart() {
   const maxRevenue = Math.max(1, ...points.map((p) => p.revenue));
   const fiscalYear = new Date().getFullYear();
 
-  const width = 760;
-  const height = 250;
-  const padL = 56;
-  const padR = 20;
-  const padT = 20;
-  const padB = 34;
+  const width = 900;
+  const height = 340;
+  const padL = 52;
+  const padR = 14;
+  const padT = 14;
+  const padB = 26;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
@@ -188,7 +188,7 @@ export function RevenueChart() {
         </span>
       </div>
 
-      <div className="relative flex flex-1 flex-col p-4">
+      <div className="relative flex flex-1 flex-col p-3">
         {loading ? (
           <div className="flex h-[240px] items-center justify-center text-xs text-slate-500">
             Loading chart data...
@@ -208,7 +208,7 @@ export function RevenueChart() {
           </div>
         ) : (
           <>
-            <div className="relative w-full">
+            <div className="relative flex-1 w-full">
               {activePoint && hoverIdx !== null && (
                 <div
                   className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg border border-slate-700 bg-slate-950/95 px-3 py-2 text-[11px] text-white shadow-xl"
@@ -232,7 +232,8 @@ export function RevenueChart() {
 
               <svg
                 viewBox={`0 0 ${width} ${height}`}
-                className="h-[260px] w-full overflow-visible"
+                preserveAspectRatio="none"
+                className="h-full min-h-[280px] w-full overflow-visible"
                 onMouseLeave={() => setHoverIdx(null)}
               >
                 <defs>
