@@ -429,7 +429,7 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
                 ? 'Bill #, unit, month or notes...'
                 : 'Title, category or notes...'
           }
-          hasActiveFilters={hasFilters}
+          hasFilters={hasFilters}
           onReset={() => {
             setSearch('');
             setFilterValue('');
@@ -437,64 +437,63 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
             setMonthFilter('');
             setStatusFilter('');
           }}
-          filters={
-            tab === 'expense' ? (
-              <div className="flex flex-col gap-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  Category
-                </label>
-                <select
-                  value={filterValue}
-                  onChange={(e) => setFilterValue(e.target.value)}
-                  className={FILTER_SELECT_CLASS}
-                >
-                  <option value="">All Categories</option>
-                  {expenseCategories.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    Month
-                  </label>
-                  <select
-                    value={monthFilter}
-                    onChange={(e) => setMonthFilter(e.target.value)}
-                    className={FILTER_SELECT_CLASS}
-                  >
-                    <option value="">All Months</option>
-                    {MONTH_NAMES.map((m, idx) => (
-                      <option key={m} value={idx + 1}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    Year
-                  </label>
-                  <select
-                    value={yearFilter}
-                    onChange={(e) => setYearFilter(e.target.value)}
-                    className={FILTER_SELECT_CLASS}
-                  >
-                    <option value="">All Years</option>
-                    {availableYears.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </>
-            )
+          fields={
+            tab === 'expense'
+              ? [
+                  {
+                    label: 'Category',
+                    control: (
+                      <select
+                        value={filterValue}
+                        onChange={(e) => setFilterValue(e.target.value)}
+                        className={FILTER_SELECT_CLASS}
+                      >
+                        <option value="">All Categories</option>
+                        {expenseCategories.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    ),
+                  },
+                ]
+              : [
+                  {
+                    label: 'Month',
+                    control: (
+                      <select
+                        value={monthFilter}
+                        onChange={(e) => setMonthFilter(e.target.value)}
+                        className={FILTER_SELECT_CLASS}
+                      >
+                        <option value="">All Months</option>
+                        {MONTH_NAMES.map((m, idx) => (
+                          <option key={m} value={idx + 1}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    ),
+                  },
+                  {
+                    label: 'Year',
+                    control: (
+                      <select
+                        value={yearFilter}
+                        onChange={(e) => setYearFilter(e.target.value)}
+                        className={FILTER_SELECT_CLASS}
+                      >
+                        <option value="">All Years</option>
+                        {availableYears.map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    ),
+                  },
+                ]
           }
         />
       </div>
