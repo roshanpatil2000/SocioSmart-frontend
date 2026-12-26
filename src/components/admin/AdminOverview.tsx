@@ -56,6 +56,15 @@ interface DemoRequestRow {
   createdAt: string;
 }
 
+interface SubscriptionHistoryRow {
+  id: number;
+  changeType: string;
+  priceApplied: string | number;
+  createdAt: string;
+  society?: { name?: string; code?: string } | null;
+  newPlan?: { name?: string } | null;
+}
+
 function getAuthHeaders(): Record<string, string> {
   const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -65,6 +74,7 @@ export function AdminOverview() {
   const [societies, setSocieties] = useState<SocietyRow[]>([]);
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
   const [leads, setLeads] = useState<DemoRequestRow[]>([]);
+  const [subLogs, setSubLogs] = useState<SubscriptionHistoryRow[]>([]);
   const [billing, setBilling] = useState<BillingSummaryKpis | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -80,13 +90,17 @@ export function AdminOverview() {
       apiRequest<BillingSummaryKpis>('/billing/summary', { headers }).catch(
         () => null,
       ),
+      apiRequest<SubscriptionHistoryRow[]>('/subscription-plans/history', {
+        headers,
+      }).catch(() => []),
     ])
-      .then(([socList, logList, leadList, billingSummary]) => {
+      .then(([socList, logList, leadList, billingSummary, historyList]) => {
         if (!active) return;
         setSocieties(socList);
         setLogs(logList);
         setLeads(leadList);
         setBilling(billingSummary);
+        setSubLogs(Array.isArray(historyList) ? historyList.slice(0, 5) : []);
         setLoading(false);
       })
       .catch((err: unknown) => {
@@ -294,11 +308,65 @@ export function AdminOverview() {
         </div>
       </div>
 
-      {/* Charts & Analytics Row (matching PHP admin/dashboard.php) */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* Charts & Analytics Row (RevenueChart 2/4 | Subscription Logs 1/4 | Audit Logs 1/4) */}
+      <div className="grid gap-4 lg:grid-cols-4">
         <RevenueChart />
 
-        {/* Audit & Security Logs Feed (1/3 width) */}
+        {/* Subscription Logs Feed (1/4 width) */}
+        <div className="flex flex-col rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <i
+                aria-hidden="true"
+                className="fi fi-rr-receipt text-base leading-none text-[#0f766e]"
+              />
+              <span>Subscription Logs</span>
+            </div>
+            <Link
+              href="/admin/plans"
+              className="rounded border border-slate-200 px-2.5 py-1 text-[0.72rem] font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              View All &rarr;
+            </Link>
+          </div>
+          <div className="flex-1 divide-y divide-slate-100">
+            {loading ? (
+              <div className="px-4 py-8 text-center text-xs text-slate-500">
+                Loading subscriptions...
+              </div>
+            ) : subLogs.length === 0 ? (
+              <div className="px-4 py-8 text-center text-xs text-slate-500">
+                No subscription activity yet.
+              </div>
+            ) : (
+              subLogs.map((item) => (
+                <div key={item.id} className="px-4 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-bold capitalize text-slate-900">
+                      {item.changeType.replace(/_/g, ' ')}
+                    </span>
+                    <span className="shrink-0 text-[11px] font-semibold text-[#0f766e]">
+                      {formatMoney(Number(item.priceApplied ?? 0), symbol)}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                    {item.newPlan?.name ?? 'Plan'} &bull;{' '}
+                    {item.society?.name ?? 'Society'}
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-slate-400">
+                    {new Date(item.createdAt).toLocaleDateString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Audit & Security Logs Feed (1/4 width) */}
         <div className="flex flex-col rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
