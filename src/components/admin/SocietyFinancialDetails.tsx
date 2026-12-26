@@ -438,98 +438,63 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
             setStatusFilter('');
           }}
           filters={
-            <>
+            tab === 'expense' ? (
               <div className="flex flex-col gap-1">
                 <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  Year
-                </label>
-                <select
-                  value={yearFilter}
-                  onChange={(e) => setYearFilter(e.target.value)}
-                  className={FILTER_SELECT_CLASS}
-                >
-                  <option value="">All Years</option>
-                  {availableYears.map((y) => (
-                    <option key={y} value={y}>
-                      {y}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  Month
-                </label>
-                <select
-                  value={monthFilter}
-                  onChange={(e) => setMonthFilter(e.target.value)}
-                  className={FILTER_SELECT_CLASS}
-                >
-                  <option value="">All Months</option>
-                  {MONTH_NAMES.map((m, idx) => (
-                    <option key={m} value={idx + 1}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  {tab === 'collection' ? 'Method' : 'Category'}
+                  Category
                 </label>
                 <select
                   value={filterValue}
                   onChange={(e) => setFilterValue(e.target.value)}
                   className={FILTER_SELECT_CLASS}
                 >
-                  {tab === 'collection' ? (
-                    <>
-                      <option value="">All Methods</option>
-                      <option value="upi">UPI</option>
-                      <option value="bank_transfer">Bank Transfer</option>
-                      <option value="cash">Cash</option>
-                    </>
-                  ) : tab === 'pending' ? (
-                    <>
-                      <option value="">All Categories</option>
-                      <option value="maintenance">Maintenance</option>
-                      <option value="yearly_fund">Yearly Fund</option>
-                      <option value="event">Event</option>
-                      <option value="penalty">Penalty</option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="">All Categories</option>
-                      {expenseCategories.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </>
-                  )}
+                  <option value="">All Categories</option>
+                  {expenseCategories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
                 </select>
               </div>
-
-              {tab === 'pending' && (
+            ) : (
+              <>
                 <div className="flex flex-col gap-1">
                   <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    Status
+                    Month
                   </label>
                   <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
+                    value={monthFilter}
+                    onChange={(e) => setMonthFilter(e.target.value)}
                     className={FILTER_SELECT_CLASS}
                   >
-                    <option value="">All Statuses</option>
-                    <option value="pending">Pending</option>
-                    <option value="partial">Partial</option>
-                    <option value="overdue">Overdue</option>
+                    <option value="">All Months</option>
+                    {MONTH_NAMES.map((m, idx) => (
+                      <option key={m} value={idx + 1}>
+                        {m}
+                      </option>
+                    ))}
                   </select>
                 </div>
-              )}
-            </>
+
+                <div className="flex flex-col gap-1">
+                  <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Year
+                  </label>
+                  <select
+                    value={yearFilter}
+                    onChange={(e) => setYearFilter(e.target.value)}
+                    className={FILTER_SELECT_CLASS}
+                  >
+                    <option value="">All Years</option>
+                    {availableYears.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )
           }
         />
       </div>
