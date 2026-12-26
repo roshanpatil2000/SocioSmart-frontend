@@ -1,5 +1,7 @@
-import { ComingSoon } from '@/components/common/ComingSoon';
+import { GlobalReports } from '@/components/admin/GlobalReports';
+
 export const instant = false;
+
 export default function Page() {
-  return <ComingSoon title="Global Reports — Coming Soon" />;
+  return <GlobalReports />;
 }
