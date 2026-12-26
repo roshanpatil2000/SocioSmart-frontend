@@ -267,6 +267,22 @@ export function SocietyBilling() {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!societyId}
+            onClick={() =>
+              setFlash(
+                'Record Payment endpoint is coming next — use the Invoices table once invoices are generated.',
+              )
+            }
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0f766e] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0d655f] disabled:opacity-50"
+          >
+            <i
+              aria-hidden="true"
+              className="fi fi-rr-check text-[11px] leading-none"
+            />
+            <span>Record Payment</span>
+          </button>
           <Link
             href="/admin/reports"
             className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
@@ -276,6 +292,16 @@ export function SocietyBilling() {
               className="fi fi-rr-document text-[11px] leading-none"
             />
             <span>View Global Reports</span>
+          </Link>
+          <Link
+            href="/admin/reports"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            <i
+              aria-hidden="true"
+              className="fi fi-rr-stats text-[11px] leading-none"
+            />
+            <span>Financial Drill-Down</span>
           </Link>
         </div>
       </div>
