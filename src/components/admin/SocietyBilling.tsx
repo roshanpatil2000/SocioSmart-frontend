@@ -18,10 +18,35 @@ interface SocietyOption {
   currencySymbol: string;
 }
 
+type MaintenanceMode = 'flat' | 'bhk_type' | 'per_sqft' | 'custom_unit';
+type SurchargeType = 'none' | 'fixed' | 'percent';
+type PenaltyType = 'fixed' | 'percent';
+
+interface ExtraChargeItem {
+  name: string;
+  amount: number;
+  enabled: boolean;
+}
+
+interface MaintenanceConfig {
+  mode: MaintenanceMode;
+  flatOwnerAmount: string | number;
+  flatTenantAmount: string | number;
+  ratePerSqft: string | number;
+  tenantSurchargeType: SurchargeType;
+  tenantSurchargeValue: string | number;
+  latePenaltyEnabled: boolean;
+  latePenaltyType: PenaltyType;
+  latePenaltyValue: string | number;
+  gracePeriodDays: number;
+  extraChargesJson: string | null;
+}
+
 interface BhkRule {
   id: number;
   bhkType: string;
   amount: string | number;
+  tenantAmount?: string | number | null;
   status: string;
 }
 
@@ -62,6 +87,7 @@ interface BillingSummary {
     paidBillsCount: number;
     overdueBillsCount: number;
   };
+  maintenanceConfig?: MaintenanceConfig | null;
   bhkRules: BhkRule[];
   bills: BillRow[];
   payments: PaymentRow[];
@@ -83,6 +109,52 @@ function formatDate(iso: string): string {
     year: 'numeric',
   });
 }
+
+function parseExtraCharges(raw?: string | null): ExtraChargeItem[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is ExtraChargeItem =>
+        Boolean(item && typeof item === 'object' && 'name' in item),
+      )
+      .map((item) => ({
+        name: String(item.name ?? ''),
+        amount: Number(item.amount ?? 0),
+        enabled: item.enabled !== false,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+const MODE_OPTIONS: {
+  value: MaintenanceMode;
+  label: string;
+  desc: string;
+}[] = [
+  {
+    value: 'flat',
+    label: 'Flat Rate',
+    desc: 'Same amount for all or Owner vs. Tenant',
+  },
+  {
+    value: 'bhk_type',
+    label: 'By BHK Type',
+    desc: 'Rates per 1BHK / 2BHK / 3BHK / Shop',
+  },
+  {
+    value: 'per_sqft',
+    label: 'By Area (Sq. Ft.)',
+    desc: 'Rate × unit square footage',
+  },
+  {
+    value: 'custom_unit',
+    label: 'Custom Per Unit',
+    desc: 'Uses each unit’s monthly maintenance',
+  },
+];
 
 const BILL_STATUS_BADGE: Record<string, string> = {
   paid: 'bg-green-100 text-green-800',
@@ -108,9 +180,41 @@ export function SocietyBilling() {
   const [ruleModalOpen, setRuleModalOpen] = useState(false);
   const [bhkType, setBhkType] = useState('2BHK');
   const [ruleAmount, setRuleAmount] = useState('');
+  const [ruleTenantAmount, setRuleTenantAmount] = useState('');
   const [ruleStatus, setRuleStatus] = useState<'active' | 'inactive'>('active');
   const [savingRule, setSavingRule] = useState(false);
   const [viewBill, setViewBill] = useState<BillRow | null>(null);
+
+  // Flexible maintenance config state
+  const [cfgMode, setCfgMode] = useState<MaintenanceMode>('bhk_type');
+  const [flatOwnerAmount, setFlatOwnerAmount] = useState('0');
+  const [flatTenantAmount, setFlatTenantAmount] = useState('0');
+  const [ratePerSqft, setRatePerSqft] = useState('0');
+  const [tenantSurchargeType, setTenantSurchargeType] =
+    useState<SurchargeType>('none');
+  const [tenantSurchargeValue, setTenantSurchargeValue] = useState('0');
+  const [latePenaltyEnabled, setLatePenaltyEnabled] = useState(false);
+  const [latePenaltyType, setLatePenaltyType] = useState<PenaltyType>('fixed');
+  const [latePenaltyValue, setLatePenaltyValue] = useState('0');
+  const [gracePeriodDays, setGracePeriodDays] = useState('10');
+  const [extraCharges, setExtraCharges] = useState<ExtraChargeItem[]>([]);
+  const [newChargeName, setNewChargeName] = useState('');
+  const [newChargeAmount, setNewChargeAmount] = useState('');
+  const [savingConfig, setSavingConfig] = useState(false);
+
+  const syncConfig = useCallback((cfg?: MaintenanceConfig | null) => {
+    setCfgMode(cfg?.mode ?? 'bhk_type');
+    setFlatOwnerAmount(String(cfg?.flatOwnerAmount ?? 0));
+    setFlatTenantAmount(String(cfg?.flatTenantAmount ?? 0));
+    setRatePerSqft(String(cfg?.ratePerSqft ?? 0));
+    setTenantSurchargeType(cfg?.tenantSurchargeType ?? 'none');
+    setTenantSurchargeValue(String(cfg?.tenantSurchargeValue ?? 0));
+    setLatePenaltyEnabled(Boolean(cfg?.latePenaltyEnabled));
+    setLatePenaltyType(cfg?.latePenaltyType ?? 'fixed');
+    setLatePenaltyValue(String(cfg?.latePenaltyValue ?? 0));
+    setGracePeriodDays(String(cfg?.gracePeriodDays ?? 10));
+    setExtraCharges(parseExtraCharges(cfg?.extraChargesJson));
+  }, []);
 
   const loadSummary = useCallback(async (selectedSocId?: string) => {
     setLoading(true);
@@ -125,6 +229,7 @@ export function SocietyBilling() {
         headers,
       });
       setData(res);
+      syncConfig(res.maintenanceConfig);
       if (res.selectedSociety) {
         setSocietyId(String(res.selectedSociety.id));
       }
@@ -137,7 +242,7 @@ export function SocietyBilling() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [syncConfig]);
 
   useEffect(() => {
     let active = true;
@@ -150,6 +255,7 @@ export function SocietyBilling() {
       .then((res) => {
         if (!active) return;
         setData(res);
+        syncConfig(res.maintenanceConfig);
         if (res.selectedSociety) {
           setSocietyId(String(res.selectedSociety.id));
         }
@@ -170,7 +276,7 @@ export function SocietyBilling() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [syncConfig]);
 
   const billingMonths = useMemo(() => {
     const unique = new Set(
@@ -213,6 +319,9 @@ export function SocietyBilling() {
           societyId: Number(societyId),
           bhkType: bhkType.trim(),
           amount: Number(ruleAmount),
+          tenantAmount: ruleTenantAmount.trim()
+            ? Number(ruleTenantAmount)
+            : null,
           status: ruleStatus,
         }),
       });
@@ -228,6 +337,55 @@ export function SocietyBilling() {
     } finally {
       setSavingRule(false);
     }
+  }
+
+  async function handleSaveConfig() {
+    if (!societyId) return;
+    setSavingConfig(true);
+    setError(null);
+    setFlash(null);
+    try {
+      const token = getToken();
+      await apiRequest('/billing/maintenance-config', {
+        method: 'PUT',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: JSON.stringify({
+          societyId: Number(societyId),
+          mode: cfgMode,
+          flatOwnerAmount: Number(flatOwnerAmount || 0),
+          flatTenantAmount: Number(flatTenantAmount || 0),
+          ratePerSqft: Number(ratePerSqft || 0),
+          tenantSurchargeType,
+          tenantSurchargeValue: Number(tenantSurchargeValue || 0),
+          latePenaltyEnabled,
+          latePenaltyType,
+          latePenaltyValue: Number(latePenaltyValue || 0),
+          gracePeriodDays: Number(gracePeriodDays || 0),
+          extraChargesJson: extraCharges.length
+            ? JSON.stringify(extraCharges)
+            : null,
+        }),
+      });
+      setFlash('Maintenance configuration saved successfully.');
+      await loadSummary(societyId);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Failed to save maintenance configuration.',
+      );
+    } finally {
+      setSavingConfig(false);
+    }
+  }
+
+  function handleAddExtraCharge() {
+    const name = newChargeName.trim();
+    const amount = Number(newChargeAmount);
+    if (!name || Number.isNaN(amount) || amount < 0) return;
+    setExtraCharges((prev) => [...prev, { name, amount, enabled: true }]);
+    setNewChargeName('');
+    setNewChargeAmount('');
   }
 
   async function handleShareReport() {
@@ -470,99 +628,425 @@ export function SocietyBilling() {
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
-              Configure monthly flat maintenance rates by BHK type for automated
-              recurring billing.
+              Choose how monthly maintenance is calculated, configure optional
+              late penalties and extra CHS line items.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={!societyId}
-            onClick={() => {
-              setBhkType('2BHK');
-              setRuleAmount('');
-              setRuleStatus('active');
-              setRuleModalOpen(true);
-            }}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0f766e] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0d655f] disabled:opacity-50"
-          >
-            <i
-              aria-hidden="true"
-              className="fi fi-rr-plus text-[10px] leading-none"
-            />
-            <span>Add BHK Rate</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {cfgMode === 'bhk_type' && (
+              <button
+                type="button"
+                disabled={!societyId}
+                onClick={() => {
+                  setBhkType('2BHK');
+                  setRuleAmount('');
+                  setRuleTenantAmount('');
+                  setRuleStatus('active');
+                  setRuleModalOpen(true);
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                <i
+                  aria-hidden="true"
+                  className="fi fi-rr-plus text-[10px] leading-none"
+                />
+                <span>Add BHK Rate</span>
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!societyId || savingConfig}
+              onClick={() => void handleSaveConfig()}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0f766e] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0d655f] disabled:opacity-50"
+            >
+              <i
+                aria-hidden="true"
+                className="fi fi-rr-disk text-[11px] leading-none"
+              />
+              <span>{savingConfig ? 'Saving...' : 'Save Configuration'}</span>
+            </button>
+          </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[480px] text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-5 py-3">BHK Type</th>
-                <th className="px-5 py-3">Monthly Maintenance</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={4} className="px-5 py-6 text-center text-slate-500">
-                    Loading maintenance configuration...
-                  </td>
-                </tr>
-              ) : !data?.bhkRules.length ? (
-                <tr>
-                  <td colSpan={4} className="px-5 py-6 text-center text-slate-500">
-                    No BHK maintenance rules configured for this society yet.
-                  </td>
-                </tr>
-              ) : (
-                data.bhkRules.map((rule) => (
-                  <tr key={rule.id} className="hover:bg-slate-50">
-                    <td className="px-5 py-3 font-semibold text-slate-900">
-                      {rule.bhkType}
-                    </td>
-                    <td className="px-5 py-3 font-bold text-slate-900">
-                      {formatMoney(rule.amount, symbol)}
-                    </td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`rounded-full border border-transparent px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                          rule.status === 'active'
-                            ? 'bg-green-100 text-green-800'
-                            : 'bg-slate-200 text-slate-700'
-                        }`}
-                      >
-                        {rule.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBhkType(rule.bhkType);
-                          setRuleAmount(String(rule.amount));
-                          setRuleStatus(
-                            rule.status === 'inactive' ? 'inactive' : 'active',
-                          );
-                          setRuleModalOpen(true);
-                        }}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                      >
-                        Edit
-                      </button>
-                    </td>
+        <div className="space-y-5 p-5">
+          {/* Calculation Mode Selector */}
+          <div>
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Calculation Mode
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {MODE_OPTIONS.map((opt) => {
+                const active = cfgMode === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setCfgMode(opt.value)}
+                    className={`rounded-lg border p-3 text-left transition ${
+                      active
+                        ? 'border-[#0f766e] bg-[#0f766e]/10 text-slate-900'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold">{opt.label}</span>
+                      {active && (
+                        <span className="h-2 w-2 rounded-full bg-[#0f766e]" />
+                      )}
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Mode-Specific Inputs */}
+          {cfgMode === 'flat' && (
+            <div className="grid gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Owner Monthly Amount ({symbol})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={flatOwnerAmount}
+                  onChange={(e) => setFlatOwnerAmount(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Tenant Monthly Amount ({symbol})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={flatTenantAmount}
+                  onChange={(e) => setFlatTenantAmount(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Set equal to Owner amount for same maintenance for all.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {cfgMode === 'per_sqft' && (
+            <div className="grid gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Rate per Sq. Ft. ({symbol})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={ratePerSqft}
+                  onChange={(e) => setRatePerSqft(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Tenant / Non-Occupancy Surcharge
+                </label>
+                <select
+                  value={tenantSurchargeType}
+                  onChange={(e) =>
+                    setTenantSurchargeType(e.target.value as SurchargeType)
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                >
+                  <option value="none">None</option>
+                  <option value="fixed">Fixed Amount ({symbol})</option>
+                  <option value="percent">Percentage (%)</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Surcharge Value
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  disabled={tenantSurchargeType === 'none'}
+                  value={tenantSurchargeValue}
+                  onChange={(e) => setTenantSurchargeValue(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none disabled:opacity-50"
+                />
+              </div>
+            </div>
+          )}
+
+          {cfgMode === 'custom_unit' && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+              Each flat’s individual <strong className="text-slate-900">monthlyMaintenance</strong> value configured under Units will be used when generating future bills.
+            </div>
+          )}
+
+          {cfgMode === 'bhk_type' && (
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <table className="w-full min-w-[520px] text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-4 py-2.5">BHK Type</th>
+                    <th className="px-4 py-2.5">Owner Rate</th>
+                    <th className="px-4 py-2.5">Tenant Rate</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
-                ))
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {loading ? (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="px-4 py-5 text-center text-slate-500"
+                      >
+                        Loading maintenance configuration...
+                      </td>
+                    </tr>
+                  ) : !data?.bhkRules.length ? (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="px-4 py-5 text-center text-slate-500"
+                      >
+                        No BHK maintenance rules configured for this society
+                        yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    data.bhkRules.map((rule) => (
+                      <tr key={rule.id} className="hover:bg-slate-50">
+                        <td className="px-4 py-2.5 font-semibold text-slate-900">
+                          {rule.bhkType}
+                        </td>
+                        <td className="px-4 py-2.5 font-bold text-slate-900">
+                          {formatMoney(rule.amount, symbol)}
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-700">
+                          {rule.tenantAmount != null
+                            ? formatMoney(rule.tenantAmount, symbol)
+                            : 'Same as Owner'}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span
+                            className={`rounded-full border border-transparent px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                              rule.status === 'active'
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {rule.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBhkType(rule.bhkType);
+                              setRuleAmount(String(rule.amount));
+                              setRuleTenantAmount(
+                                rule.tenantAmount != null
+                                  ? String(rule.tenantAmount)
+                                  : '',
+                              );
+                              setRuleStatus(
+                                rule.status === 'inactive'
+                                  ? 'inactive'
+                                  : 'active',
+                              );
+                              setRuleModalOpen(true);
+                            }}
+                            className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            Edit
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Optional Late Payment Penalty & Extra CHS Line Items */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {/* Late Payment Penalty */}
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-bold text-slate-900">
+                    Late Payment Penalty
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Optional penalty applied after due date + grace period.
+                  </p>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={latePenaltyEnabled}
+                    onChange={(e) => setLatePenaltyEnabled(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 accent-[#0f766e]"
+                  />
+                  <span>Enable</span>
+                </label>
+              </div>
+              {latePenaltyEnabled && (
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      Type
+                    </label>
+                    <select
+                      value={latePenaltyType}
+                      onChange={(e) =>
+                        setLatePenaltyType(e.target.value as PenaltyType)
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                    >
+                      <option value="fixed">Fixed ({symbol})</option>
+                      <option value="percent">Percent (%)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      Value
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={latePenaltyValue}
+                      onChange={(e) => setLatePenaltyValue(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      Grace Days
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={gracePeriodDays}
+                      onChange={(e) => setGracePeriodDays(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                    />
+                  </div>
+                </div>
               )}
-            </tbody>
-          </table>
+            </div>
+
+            {/* Additional Monthly Charges */}
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="text-xs font-bold text-slate-900">
+                Additional Monthly Charges
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Optional CHS line items (Sinking Fund, Repair Fund, Water,
+                Parking).
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={newChargeName}
+                  onChange={(e) => setNewChargeName(e.target.value)}
+                  placeholder="Charge name"
+                  className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={newChargeAmount}
+                  onChange={(e) => setNewChargeAmount(e.target.value)}
+                  placeholder={`Amount (${symbol})`}
+                  className="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddExtraCharge}
+                  className="rounded-md bg-[#0f766e] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0d655f]"
+                >
+                  Add
+                </button>
+              </div>
+              {extraCharges.length > 0 && (
+                <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
+                  {extraCharges.map((item, idx) => (
+                    <div
+                      key={`${item.name}-${idx}`}
+                      className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs"
+                    >
+                      <label className="flex items-center gap-2 text-slate-800">
+                        <input
+                          type="checkbox"
+                          checked={item.enabled}
+                          onChange={() =>
+                            setExtraCharges((prev) =>
+                              prev.map((c, i) =>
+                                i === idx ? { ...c, enabled: !c.enabled } : c,
+                              ),
+                            )
+                          }
+                          className="h-3.5 w-3.5 accent-[#0f766e]"
+                        />
+                        <span
+                          className={
+                            item.enabled
+                              ? 'font-medium'
+                              : 'text-slate-400 line-through'
+                          }
+                        >
+                          {item.name}
+                        </span>
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-900">
+                          {formatMoney(item.amount, symbol)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExtraCharges((prev) =>
+                              prev.filter((_, i) => i !== idx),
+                            )
+                          }
+                          className="text-red-500 hover:text-red-700"
+                          aria-label={`Remove ${item.name}`}
+                        >
+                          <i
+                            aria-hidden="true"
+                            className="fi fi-rr-trash text-[11px] leading-none"
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-2.5 text-xs text-slate-500">
+
+        <div className="flex items-center gap-2 border-t border-slate-200 bg-slate-50 px-5 py-2.5 text-xs text-slate-500">
           <i aria-hidden="true" className="fi fi-rr-info text-xs leading-none" />
           <span>
-            These rates are used for future maintenance billing. Existing
-            invoices will not change when a rate is updated.
+            These rules apply only to future maintenance bills. Existing
+            invoices will not change when updated.
           </span>
         </div>
       </div>
@@ -866,7 +1350,7 @@ export function SocietyBilling() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Monthly Maintenance ({symbol}) *
+                    Owner Monthly Maintenance ({symbol}) *
                   </label>
                   <input
                     type="number"
@@ -876,6 +1360,23 @@ export function SocietyBilling() {
                     value={ruleAmount}
                     onChange={(e) => setRuleAmount(e.target.value)}
                     placeholder="e.g. 1500"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Tenant Monthly Maintenance ({symbol}){' '}
+                    <span className="font-normal text-slate-400">
+                      (optional)
+                    </span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={ruleTenantAmount}
+                    onChange={(e) => setRuleTenantAmount(e.target.value)}
+                    placeholder="Leave blank if same as Owner"
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
                   />
                 </div>
