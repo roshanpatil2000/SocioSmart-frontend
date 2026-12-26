@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -227,9 +228,41 @@ export function GlobalReports() {
     reportType === 'monthly_finance' || reportType === 'income_vs_expense';
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div className="space-y-5 print:space-y-4 print:text-slate-900">
+      {/* Print-Only Formal Header (improved over PHP print preview) */}
+      <div className="hidden border-b-2 border-slate-900 pb-3 print:flex print:items-start print:justify-between print:gap-4">
+        <div>
+          <div className="text-lg font-extrabold uppercase tracking-tight text-slate-900">
+            {soc?.name ?? 'SocioSmart Housing Society'}
+          </div>
+          <div className="mt-0.5 text-[11px] text-slate-600">
+            Code: <strong className="text-slate-900">{soc?.code ?? '—'}</strong>
+            {soc?.registrationNo ? ` • Reg No: ${soc.registrationNo}` : ''}
+            {soc?.city ? ` • ${soc.city}` : ''}
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-xs font-extrabold uppercase tracking-wide text-slate-900">
+            {REPORT_TABS.find((t) => t.key === reportType)?.label}
+          </div>
+          <div className="mt-0.5 text-[10px] text-slate-600">
+            Generated on{' '}
+            {new Date().toLocaleString('en-IN', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </div>
+          <div className="text-[10px] text-slate-500">
+            Platform Owner / Super Admin Console
+          </div>
+        </div>
+      </div>
+
+      {/* Screen Header (PHP screenshot parity) */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end print:hidden">
         <div>
           {soc && (
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
@@ -245,11 +278,11 @@ export function GlobalReports() {
             Global Reports
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Multi-society financial analytics, billing ledgers, collections,
-            dues aging, and operational expenses.
+            Consolidated operational ledger, financial statements, and
+            collections intelligence per society.
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 print:hidden">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={!rows.length}
@@ -267,33 +300,16 @@ export function GlobalReports() {
             />
             <span>Export CSV</span>
           </button>
-          <button
-            type="button"
-            onClick={async () => {
-              if (navigator.clipboard) {
-                await navigator.clipboard.writeText(window.location.href);
-                setFlash('Report link copied to clipboard.');
-              }
-            }}
+          <Link
+            href="/admin/billing"
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <i
               aria-hidden="true"
-              className="fi fi-rr-share text-[11px] leading-none"
+              className="fi fi-rr-credit-card text-[11px] leading-none"
             />
-            <span>Share Report</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0f766e] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0d655f]"
-          >
-            <i
-              aria-hidden="true"
-              className="fi fi-rr-print text-[11px] leading-none"
-            />
-            <span>Print Report</span>
-          </button>
+            <span>Society Billing</span>
+          </Link>
         </div>
       </div>
 
@@ -319,7 +335,7 @@ export function GlobalReports() {
       )}
 
       {/* Select Society Card */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center print:hidden">
         <div className="w-full max-w-md">
           <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Select Society
@@ -498,27 +514,31 @@ export function GlobalReports() {
       </div>
 
       {/* KPI Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 print:gap-2.5">
         {isPeriodReport && (
           <>
             <KpiCard
               label="Total Inflow"
               value={formatMoney(totals.inflow, symbol)}
+              sub="Maint + Other Receipts"
               tone="green"
             />
             <KpiCard
-              label="Total Expenses"
+              label="Total Outflows"
               value={formatMoney(totals.expense, symbol)}
+              sub="Operational Outlays"
               tone="amber"
             />
             <KpiCard
-              label="Net Balance"
+              label="Net Surplus / Deficit"
               value={formatMoney(totals.net, symbol)}
+              sub="Inflows - Outflows"
               tone={Number(totals.net ?? 0) < 0 ? 'red' : 'teal'}
             />
             <KpiCard
-              label="Pending Maintenance"
+              label="Pending Dues"
               value={formatMoney(totals.pendingMaintenance, symbol)}
+              sub={`${totals.pendingUnits ?? 0} Units Pending`}
               tone="red"
             />
           </>
@@ -585,19 +605,19 @@ export function GlobalReports() {
       </div>
 
       {/* Report Data Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-          <div className="text-sm font-bold text-slate-900">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm print:overflow-visible print:rounded-lg print:shadow-none">
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 print:px-3 print:py-2">
+          <div className="text-sm font-bold text-slate-900 print:text-xs">
             {REPORT_TABS.find((t) => t.key === reportType)?.label}
             {soc ? ` — ${soc.name}` : ''}
           </div>
-          <span className="text-xs font-semibold text-slate-500">
+          <span className="text-xs font-semibold text-slate-500 print:text-[10px]">
             {rows.length} {rows.length === 1 ? 'record' : 'records'}
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
+        <div className="overflow-x-auto print:overflow-visible">
+          <table className="w-full min-w-[640px] text-left text-sm print:min-w-0 print:text-[11px]">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 {isPeriodReport && (
@@ -789,6 +809,37 @@ export function GlobalReports() {
           </table>
         </div>
       </div>
+
+      {/* Bottom Footer Actions (PHP screenshot parity) */}
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 print:hidden">
+        <button
+          type="button"
+          onClick={async () => {
+            if (navigator.clipboard) {
+              await navigator.clipboard.writeText(window.location.href);
+              setFlash('Report link copied to clipboard.');
+            }
+          }}
+          className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+        >
+          <i
+            aria-hidden="true"
+            className="fi fi-rr-share text-[11px] leading-none"
+          />
+          <span>Share Report</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 rounded-md bg-[#0f766e] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0d655f]"
+        >
+          <i
+            aria-hidden="true"
+            className="fi fi-rr-print text-[11px] leading-none"
+          />
+          <span>Print Report</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -796,10 +847,12 @@ export function GlobalReports() {
 function KpiCard({
   label,
   value,
+  sub,
   tone,
 }: {
   label: string;
   value: string;
+  sub?: string;
   tone: 'green' | 'amber' | 'red' | 'teal';
 }) {
   const color =
@@ -811,11 +864,18 @@ function KpiCard({
           ? 'text-red-500'
           : 'text-[#0f766e]';
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm print:rounded-lg print:p-3 print:shadow-none">
+      <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500 print:text-[9px]">
         {label}
       </div>
-      <div className={`mt-1.5 text-2xl font-extrabold ${color}`}>{value}</div>
+      <div className={`mt-1.5 text-2xl font-extrabold print:mt-1 print:text-base ${color}`}>
+        {value}
+      </div>
+      {sub && (
+        <div className={`mt-1 text-[11px] font-medium print:text-[9px] ${color}`}>
+          {sub}
+        </div>
+      )}
     </div>
   );
 }
