@@ -15,7 +15,7 @@ interface SocietyRow {
   email: string;
   contactNumber: string;
   status: string;
-  _count?: { units?: number };
+  _count?: { units?: number; buildings?: number; residents?: number };
   plan?: { price?: string | number | null } | null;
   subscriptionPlan?: { price?: string | number | null } | null;
 }
@@ -139,6 +139,21 @@ export function AdminOverview() {
     (sum, s) => sum + Number(s._count?.units ?? 0),
     0,
   );
+  const managedBuildings = societies.reduce(
+    (sum, s) => sum + Number(s._count?.buildings ?? 0),
+    0,
+  );
+  const managedResidents = societies.reduce(
+    (sum, s) => sum + Number(s._count?.residents ?? 0),
+    0,
+  );
+  const activeSubsCount = activeSubs.filter(
+    (s) => s.status === 'active',
+  ).length;
+  const activeSubRate =
+    societies.length > 0
+      ? Math.round((activeSubsCount / societies.length) * 100)
+      : 0;
   const monthlyMrr = activeSubs
     .filter((s) => s.status === 'active')
     .reduce((sum, s) => sum + Number(s.plan?.price ?? 0), 0);
@@ -191,15 +206,18 @@ export function AdminOverview() {
     {
       label: 'Total Managed Units',
       value: loading ? '…' : managedUnits > 0 ? String(managedUnits) : '—',
-      sub: 'Blocks & resident flats',
+      sub:
+        managedBuildings > 0 || managedResidents > 0
+          ? `${managedBuildings} Blocks • ${managedResidents} Residents`
+          : 'Blocks & resident flats',
       icon: 'fi-rr-home',
       iconBg: 'bg-cyan-50 text-cyan-600',
     },
     {
-      label: 'Demo Inquiries',
-      value: loading ? '…' : String(leads.length),
-      sub: loading ? 'Incoming leads' : `${pendingLeads} pending review`,
-      icon: 'fi-rr-phone-call',
+      label: 'Active Subscriptions',
+      value: loading ? '…' : String(activeSubsCount),
+      sub: loading ? 'Active plans' : `${activeSubRate}% Active coverage`,
+      icon: 'fi-rr-credit-card',
       iconBg: 'bg-emerald-50 text-emerald-600',
     },
     {
