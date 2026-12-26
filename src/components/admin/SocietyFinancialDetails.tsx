@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import {
+  FILTER_SELECT_CLASS,
+  TableFilterBar,
+} from '@/components/common/TableControls';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -101,6 +105,8 @@ const BILL_CATEGORY_BADGE: Record<string, string> = {
 export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
   const [data, setData] = useState<BillingSummary | null>(null);
   const [tab, setTab] = useState<DrillTab>('collection');
+  const [search, setSearch] = useState('');
+  const [filterValue, setFilterValue] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -150,14 +156,56 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
     [data?.expenses],
   );
 
-  const filteredPayments = useMemo(
-    () => data?.payments ?? [],
-    [data?.payments],
+  const expenseCategories = useMemo(
+    () =>
+      Array.from(
+        new Set(activeExpenses.map((e) => e.category).filter(Boolean)),
+      ).sort(),
+    [activeExpenses],
   );
 
-  const filteredPending = useMemo(() => pendingBills, [pendingBills]);
+  const q = search.trim().toLowerCase();
 
-  const filteredExpenses = useMemo(() => activeExpenses, [activeExpenses]);
+  const filteredPayments = useMemo(() => {
+    return (data?.payments ?? []).filter((p) => {
+      if (filterValue && p.method.toLowerCase() !== filterValue) return false;
+      if (!q) return true;
+      return (
+        p.receiptNumber.toLowerCase().includes(q) ||
+        p.unit.unitNumber.toLowerCase().includes(q) ||
+        (p.bill?.billNumber ?? '').toLowerCase().includes(q) ||
+        p.method.toLowerCase().includes(q)
+      );
+    });
+  }, [data?.payments, filterValue, q]);
+
+  const filteredPending = useMemo(() => {
+    return pendingBills.filter((b) => {
+      if (filterValue && (b.category ?? 'maintenance') !== filterValue)
+        return false;
+      if (!q) return true;
+      return (
+        b.billNumber.toLowerCase().includes(q) ||
+        b.unit.unitNumber.toLowerCase().includes(q) ||
+        b.billingMonth.toLowerCase().includes(q) ||
+        (b.notes ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [pendingBills, filterValue, q]);
+
+  const filteredExpenses = useMemo(() => {
+    return activeExpenses.filter((e) => {
+      if (filterValue && e.category !== filterValue) return false;
+      if (!q) return true;
+      return (
+        e.title.toLowerCase().includes(q) ||
+        e.category.toLowerCase().includes(q) ||
+        (e.notes ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [activeExpenses, filterValue, q]);
+
+  const hasFilters = Boolean(search.trim() || filterValue);
 
   const tabTitle =
     tab === 'collection'
@@ -284,19 +332,93 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
           active={tab === 'collection'}
           label="Collection Details"
           count={data?.payments.length ?? 0}
-          onClick={() => setTab('collection')}
+          onClick={() => {
+            setTab('collection');
+            setFilterValue('');
+          }}
         />
         <TabButton
           active={tab === 'pending'}
           label="Pending Details"
           count={pendingBills.length}
-          onClick={() => setTab('pending')}
+          onClick={() => {
+            setTab('pending');
+            setFilterValue('');
+          }}
         />
         <TabButton
           active={tab === 'expense'}
           label="Expense Details"
           count={activeExpenses.length}
-          onClick={() => setTab('expense')}
+          onClick={() => {
+            setTab('expense');
+            setFilterValue('');
+          }}
+        />
+      </div>
+
+      {/* Reusable Search & Filter Bar */}
+      <div className="print:hidden">
+        <TableFilterBar
+          searchLabel={
+            tab === 'collection'
+              ? 'Search Receipts'
+              : tab === 'pending'
+                ? 'Search Bills'
+                : 'Search Expenses'
+          }
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder={
+            tab === 'collection'
+              ? 'Receipt #, unit, bill # or method...'
+              : tab === 'pending'
+                ? 'Bill #, unit, month or notes...'
+                : 'Title, category or notes...'
+          }
+          hasActiveFilters={hasFilters}
+          onReset={() => {
+            setSearch('');
+            setFilterValue('');
+          }}
+          filters={
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                {tab === 'collection' ? 'Method' : 'Category'}
+              </label>
+              <select
+                value={filterValue}
+                onChange={(e) => setFilterValue(e.target.value)}
+                className={FILTER_SELECT_CLASS}
+              >
+                {tab === 'collection' ? (
+                  <>
+                    <option value="">All Methods</option>
+                    <option value="upi">UPI</option>
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="cash">Cash</option>
+                  </>
+                ) : tab === 'pending' ? (
+                  <>
+                    <option value="">All Categories</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="yearly_fund">Yearly Fund</option>
+                    <option value="event">Event</option>
+                    <option value="penalty">Penalty</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="">All Categories</option>
+                    {expenseCategories.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </>
+                )}
+              </select>
+            </div>
+          }
         />
       </div>
 
