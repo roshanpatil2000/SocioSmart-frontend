@@ -1,5 +1,7 @@
-import { ComingSoon } from '@/components/common/ComingSoon';
+import { SystemSettings } from '@/components/admin/SystemSettings';
+
 export const instant = false;
-export default function Page() {
-  return <ComingSoon title="System Settings — Coming Soon" />;
+
+export default function AdminSettingsPage() {
+  return <SystemSettings />;
 }
