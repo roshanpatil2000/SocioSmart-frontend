@@ -448,49 +448,18 @@ select.rounded-full {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 }
 
-/* Hairline custom scrollbar matching teal theme so expanding sidebar never shifts layout */
+/* Hide sidebar scrollbar visually while keeping scroll working with zero layout shift */
 aside nav,
 aside .overflow-y-auto {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(15, 118, 110, 0.45) transparent;
-  scrollbar-gutter: stable;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 aside nav::-webkit-scrollbar,
 aside .overflow-y-auto::-webkit-scrollbar {
-  width: 0.5px;
-  height: 0.5px;
-}
-
-aside nav::-webkit-scrollbar-track,
-aside .overflow-y-auto::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-aside nav::-webkit-scrollbar-thumb,
-aside .overflow-y-auto::-webkit-scrollbar-thumb {
-  background-color: rgba(15, 118, 110, 0.55);
-  border-radius: 9999px;
-}
-
-aside nav::-webkit-scrollbar-thumb:hover,
-aside .overflow-y-auto::-webkit-scrollbar-thumb:hover {
-  background-color: #0f766e;
-}
-
-[data-theme="dark"] aside nav,
-[data-theme="dark"] aside .overflow-y-auto {
-  scrollbar-color: rgba(13, 148, 136, 0.55) transparent;
-}
-
-[data-theme="dark"] aside nav::-webkit-scrollbar-thumb,
-[data-theme="dark"] aside .overflow-y-auto::-webkit-scrollbar-thumb {
-  background-color: rgba(13, 148, 136, 0.55);
-}
-
-[data-theme="dark"] aside nav::-webkit-scrollbar-thumb:hover,
-[data-theme="dark"] aside .overflow-y-auto::-webkit-scrollbar-thumb:hover {
-  background-color: #0d9488;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Global A4 Portrait print layout for bills, receipts, and reports */
