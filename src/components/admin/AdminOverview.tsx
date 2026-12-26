@@ -15,6 +15,27 @@ interface SocietyRow {
   email: string;
   contactNumber: string;
   status: string;
+  _count?: { units?: number };
+  plan?: { price?: string | number | null } | null;
+  subscriptionPlan?: { price?: string | number | null } | null;
+}
+
+interface BillingSummaryKpis {
+  kpis?: {
+    totalCollection: number;
+    totalBilled: number;
+    totalPending: number;
+    totalExpenses: number;
+    currentBalance: number;
+  };
+  selectedSociety?: { currencySymbol?: string } | null;
+}
+
+function formatMoney(value: number, symbol = '₹'): string {
+  return `${symbol}${value.toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 interface AuditLogRow {
@@ -35,33 +56,6 @@ interface DemoRequestRow {
   createdAt: string;
 }
 
-const HEALTH_METRICS = [
-  {
-    label: 'Total Platform Invoicing',
-    value: '—',
-    sub: 'Across all registered societies',
-    valueColor: 'text-slate-900',
-  },
-  {
-    label: 'Total Collections Realized',
-    value: '—',
-    sub: 'Realized maintenance receipts',
-    valueColor: 'text-[#15803d]',
-  },
-  {
-    label: 'Total Outstanding Arrears',
-    value: '—',
-    sub: 'Pending tenant reconciliation',
-    valueColor: 'text-[#b91c1c]',
-  },
-  {
-    label: 'Society Operating Expenses',
-    value: '—',
-    sub: 'Contractor & utility vouchers',
-    valueColor: 'text-[#b45309]',
-  },
-];
-
 function getAuthHeaders(): Record<string, string> {
   const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -71,6 +65,7 @@ export function AdminOverview() {
   const [societies, setSocieties] = useState<SocietyRow[]>([]);
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
   const [leads, setLeads] = useState<DemoRequestRow[]>([]);
+  const [billing, setBilling] = useState<BillingSummaryKpis | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,12 +77,16 @@ export function AdminOverview() {
       apiRequest<SocietyRow[]>('/societies', { headers }),
       apiRequest<AuditLogRow[]>('/audit-logs?limit=5', { headers }),
       apiRequest<DemoRequestRow[]>('/demo-requests', { headers }),
+      apiRequest<BillingSummaryKpis>('/billing/summary', { headers }).catch(
+        () => null,
+      ),
     ])
-      .then(([socList, logList, leadList]) => {
+      .then(([socList, logList, leadList, billingSummary]) => {
         if (!active) return;
         setSocieties(socList);
         setLogs(logList);
         setLeads(leadList);
+        setBilling(billingSummary);
         setLoading(false);
       })
       .catch((err: unknown) => {
@@ -107,6 +106,53 @@ export function AdminOverview() {
 
   const activeSocieties = societies.filter((s) => s.status === 'active').length;
   const pendingLeads = leads.filter((l) => l.status === 'pending').length;
+  const symbol = billing?.selectedSociety?.currencySymbol ?? '₹';
+
+  const managedUnits = societies.reduce(
+    (sum, s) => sum + Number(s._count?.units ?? 0),
+    0,
+  );
+  const monthlyMrr = societies
+    .filter((s) => s.status === 'active')
+    .reduce(
+      (sum, s) => sum + Number(s.plan?.price ?? s.subscriptionPlan?.price ?? 0),
+      0,
+    );
+
+  const HEALTH_METRICS = [
+    {
+      label: 'Total Platform Invoicing',
+      value: loading
+        ? '…'
+        : formatMoney(billing?.kpis?.totalBilled ?? 0, symbol),
+      sub: 'Across all registered societies',
+      valueColor: 'text-slate-900',
+    },
+    {
+      label: 'Total Collections Realized',
+      value: loading
+        ? '…'
+        : formatMoney(billing?.kpis?.totalCollection ?? 0, symbol),
+      sub: 'Realized maintenance receipts',
+      valueColor: 'text-[#15803d]',
+    },
+    {
+      label: 'Total Outstanding Arrears',
+      value: loading
+        ? '…'
+        : formatMoney(billing?.kpis?.totalPending ?? 0, symbol),
+      sub: 'Pending tenant reconciliation',
+      valueColor: 'text-[#b91c1c]',
+    },
+    {
+      label: 'Society Operating Expenses',
+      value: loading
+        ? '…'
+        : formatMoney(billing?.kpis?.totalExpenses ?? 0, symbol),
+      sub: 'Contractor & utility vouchers',
+      valueColor: 'text-[#b45309]',
+    },
+  ];
 
   const kpiCards = [
     {
@@ -120,7 +166,7 @@ export function AdminOverview() {
     },
     {
       label: 'Total Managed Units',
-      value: '—',
+      value: loading ? '…' : managedUnits > 0 ? String(managedUnits) : '—',
       sub: 'Blocks & resident flats',
       icon: 'fi-rr-home',
       iconBg: 'bg-cyan-50 text-cyan-600',
@@ -134,7 +180,11 @@ export function AdminOverview() {
     },
     {
       label: 'Estimated Monthly MRR',
-      value: '—',
+      value: loading
+        ? '…'
+        : monthlyMrr > 0
+          ? formatMoney(monthlyMrr, symbol)
+          : '—',
       sub: 'Recurring platform revenue',
       icon: 'fi-rr-dollar',
       iconBg: 'bg-amber-50 text-amber-600',
