@@ -11,6 +11,8 @@ interface SocietyRow {
 
 interface SubscriptionHistoryRow {
   id: number;
+  societyId?: number;
+  society?: { id?: number };
   priceApplied?: string | number;
   newStartDate?: string;
   createdAt?: string;
@@ -108,13 +110,35 @@ export function RevenueChart() {
       ensure(key).onboarded += 1;
     }
 
+    // Keep only the latest subscription value per society per month
+    const latestByMonthSociety = new Map<
+      string,
+      Map<number, { id: number; price: number }>
+    >();
+
     for (const h of subHistory) {
       const raw = h.newStartDate ?? h.createdAt;
       if (!raw) continue;
       const d = new Date(raw);
       if (Number.isNaN(d.getTime())) continue;
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      ensure(key).revenue += Number(h.priceApplied ?? 0);
+      const socId = h.societyId ?? h.society?.id ?? 0;
+      let socMap = latestByMonthSociety.get(key);
+      if (!socMap) {
+        socMap = new Map();
+        latestByMonthSociety.set(key, socMap);
+      }
+      const prev = socMap.get(socId);
+      if (!prev || h.id >= prev.id) {
+        socMap.set(socId, { id: h.id, price: Number(h.priceApplied ?? 0) });
+      }
+    }
+
+    for (const [key, socMap] of latestByMonthSociety.entries()) {
+      const entry = ensure(key);
+      for (const item of socMap.values()) {
+        entry.revenue += item.price;
+      }
     }
 
     return Array.from(map.entries())
