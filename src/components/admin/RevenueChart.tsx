@@ -130,11 +130,11 @@ export function RevenueChart() {
   const maxRevenue = Math.max(1, ...points.map((p) => p.revenue));
   const fiscalYear = new Date().getFullYear();
 
-  const width = 640;
-  const height = 220;
+  const width = 760;
+  const height = 250;
   const padL = 56;
   const padR = 20;
-  const padT = 18;
+  const padT = 20;
   const padB = 34;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -145,12 +145,26 @@ export function RevenueChart() {
   };
   const getY = (val: number) => padT + plotH - (val / maxRevenue) * plotH;
 
-  const linePath = points
-    .map(
-      (p, i) =>
-        `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(p.revenue).toFixed(1)}`,
-    )
-    .join(' ');
+  // Smooth cubic Bézier path matching Chart.js tension
+  const linePath = useMemo(() => {
+    if (points.length === 0) return '';
+    if (points.length === 1) {
+      return `M ${getX(0).toFixed(1)} ${getY(points[0].revenue).toFixed(1)}`;
+    }
+    const coords = points.map((p, i) => ({
+      x: getX(i),
+      y: getY(p.revenue),
+    }));
+    let d = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+    for (let i = 0; i < coords.length - 1; i++) {
+      const p0 = coords[i];
+      const p1 = coords[i + 1];
+      const cpX = (p0.x + p1.x) / 2;
+      d += ` C ${cpX.toFixed(1)} ${p0.y.toFixed(1)}, ${cpX.toFixed(1)} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+    }
+    return d;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [points, maxRevenue]);
 
   const areaPath =
     points.length > 0
@@ -194,116 +208,110 @@ export function RevenueChart() {
           </div>
         ) : (
           <>
-            {activePoint && (
-              <div className="mb-1 flex justify-end px-1 text-[11px] font-semibold">
-                <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-800">
-                  <span className="mr-2 text-slate-500">
-                    {activePoint.label}:
-                  </span>
-                  <span className="mr-2 text-[#0d9488]">
-                    {formatMoney(activePoint.revenue)}
-                  </span>
-                  <span className="text-slate-500">
-                    ({activePoint.onboarded} onboarded)
-                  </span>
-                </span>
-              </div>
-            )}
+            <div className="relative w-full">
+              {activePoint && hoverIdx !== null && (
+                <div
+                  className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg border border-slate-700 bg-slate-950/95 px-3 py-2 text-[11px] text-white shadow-xl"
+                  style={{
+                    left: `${(getX(hoverIdx) / width) * 100}%`,
+                    top: `${Math.max(12, (getY(activePoint.revenue) / height) * 100 - 4)}%`,
+                  }}
+                >
+                  <div className="font-bold text-white">{activePoint.label}</div>
+                  <div className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-slate-200">
+                    <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#0d9488]" />
+                    <span>
+                      Monthly SaaS Revenue (₹):{' '}
+                      <strong className="text-white">
+                        {formatAxisNumber(activePoint.revenue)}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+              )}
 
-            <svg
-              viewBox={`0 0 ${width} ${height}`}
-              className="h-[240px] w-full overflow-visible"
-              onMouseLeave={() => setHoverIdx(null)}
-            >
-              <defs>
-                <linearGradient id="mrrAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0d9488" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#0d9488" stopOpacity="0.02" />
-                </linearGradient>
-              </defs>
-              {[0, 0.25, 0.5, 0.75, 1].map((t) => {
-                const y = padT + plotH - t * plotH;
-                return (
-                  <g key={t}>
-                    <line
-                      x1={padL}
-                      y1={y}
-                      x2={width - padR}
-                      y2={y}
-                      stroke="currentColor"
-                      className="text-slate-200"
-                      strokeDasharray="3 3"
-                    />
-                    <text
-                      x={padL - 8}
-                      y={y + 3}
-                      textAnchor="end"
-                      className="fill-slate-400 text-[10px]"
-                    >
-                      {formatAxisNumber(maxRevenue * t)}
-                    </text>
-                  </g>
-                );
-              })}
-
-              <path d={areaPath} fill="url(#mrrAreaGrad)" />
-              <path
-                d={linePath}
-                fill="none"
-                stroke="#0d9488"
-                strokeWidth="2.5"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-
-              {points.map((p, i) => {
-                const cx = getX(i);
-                const cy = getY(p.revenue);
-                const isHover = hoverIdx === i;
-                return (
-                  <g
-                    key={p.period}
-                    onMouseEnter={() => setHoverIdx(i)}
-                    className="cursor-pointer"
-                  >
-                    <rect
-                      x={cx - 24}
-                      y={padT}
-                      width={48}
-                      height={plotH}
-                      fill="transparent"
-                    />
-                    {isHover && (
+              <svg
+                viewBox={`0 0 ${width} ${height}`}
+                className="h-[260px] w-full overflow-visible"
+                onMouseLeave={() => setHoverIdx(null)}
+              >
+                <defs>
+                  <linearGradient id="mrrAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#0d9488" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#0d9488" stopOpacity="0.02" />
+                  </linearGradient>
+                </defs>
+                {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+                  const y = padT + plotH - t * plotH;
+                  return (
+                    <g key={t}>
                       <line
-                        x1={cx}
-                        y1={padT}
-                        x2={cx}
-                        y2={padT + plotH}
-                        stroke="#0f766e"
-                        strokeOpacity="0.35"
-                        strokeDasharray="2 2"
+                        x1={padL}
+                        y1={y}
+                        x2={width - padR}
+                        y2={y}
+                        stroke="currentColor"
+                        strokeOpacity="0.16"
+                        className="text-slate-400"
                       />
-                    )}
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={isHover ? 5 : 3.5}
-                      fill="#0f766e"
-                      stroke="#fff"
-                      strokeWidth="1.5"
-                    />
-                    <text
-                      x={cx}
-                      y={height - 10}
-                      textAnchor="middle"
-                      className="fill-slate-500 text-[10px] font-medium"
+                      <text
+                        x={padL - 10}
+                        y={y + 3}
+                        textAnchor="end"
+                        className="fill-slate-400 text-[10px]"
+                      >
+                        {formatAxisNumber(maxRevenue * t)}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                <path d={areaPath} fill="url(#mrrAreaGrad)" />
+                <path
+                  d={linePath}
+                  fill="none"
+                  stroke="#0d9488"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+
+                {points.map((p, i) => {
+                  const cx = getX(i);
+                  const cy = getY(p.revenue);
+                  const isHover = hoverIdx === i;
+                  return (
+                    <g
+                      key={p.period}
+                      onMouseEnter={() => setHoverIdx(i)}
+                      className="cursor-pointer"
                     >
-                      {p.label}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+                      <rect
+                        x={cx - 32}
+                        y={padT}
+                        width={64}
+                        height={plotH}
+                        fill="transparent"
+                      />
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={isHover ? 5.5 : 3.5}
+                        fill="#0d9488"
+                      />
+                      <text
+                        x={cx}
+                        y={height - 10}
+                        textAnchor="middle"
+                        className="fill-slate-400 text-[10px] font-medium"
+                      >
+                        {p.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
           </>
         )}
       </div>
