@@ -88,6 +88,21 @@ function formatDate(iso: string): string {
   });
 }
 
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 const BILL_CATEGORY_LABELS: Record<string, string> = {
   maintenance: 'Maintenance',
   yearly_fund: 'Yearly Fund',
@@ -107,6 +122,9 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
   const [tab, setTab] = useState<DrillTab>('collection');
   const [search, setSearch] = useState('');
   const [filterValue, setFilterValue] = useState('');
+  const [yearFilter, setYearFilter] = useState('');
+  const [monthFilter, setMonthFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -164,11 +182,38 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
     [activeExpenses],
   );
 
+  const availableYears = useMemo(() => {
+    const years = new Set<number>();
+    for (const p of data?.payments ?? []) {
+      const y = new Date(p.paidAt).getFullYear();
+      if (Number.isFinite(y)) years.add(y);
+    }
+    for (const b of pendingBills) {
+      const y = new Date(b.dueDate).getFullYear();
+      if (Number.isFinite(y)) years.add(y);
+    }
+    for (const e of activeExpenses) {
+      const y = new Date(e.expenseDate).getFullYear();
+      if (Number.isFinite(y)) years.add(y);
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [data?.payments, pendingBills, activeExpenses]);
+
+  const matchesDate = (iso: string) => {
+    if (!yearFilter && !monthFilter) return true;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return false;
+    if (yearFilter && String(d.getFullYear()) !== yearFilter) return false;
+    if (monthFilter && String(d.getMonth() + 1) !== monthFilter) return false;
+    return true;
+  };
+
   const q = search.trim().toLowerCase();
 
   const filteredPayments = useMemo(() => {
     return (data?.payments ?? []).filter((p) => {
       if (filterValue && p.method.toLowerCase() !== filterValue) return false;
+      if (!matchesDate(p.paidAt)) return false;
       if (!q) return true;
       return (
         p.receiptNumber.toLowerCase().includes(q) ||
@@ -177,12 +222,15 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
         p.method.toLowerCase().includes(q)
       );
     });
-  }, [data?.payments, filterValue, q]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.payments, filterValue, yearFilter, monthFilter, q]);
 
   const filteredPending = useMemo(() => {
     return pendingBills.filter((b) => {
       if (filterValue && (b.category ?? 'maintenance') !== filterValue)
         return false;
+      if (statusFilter && b.status !== statusFilter) return false;
+      if (!matchesDate(b.dueDate)) return false;
       if (!q) return true;
       return (
         b.billNumber.toLowerCase().includes(q) ||
@@ -191,11 +239,13 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
         (b.notes ?? '').toLowerCase().includes(q)
       );
     });
-  }, [pendingBills, filterValue, q]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingBills, filterValue, statusFilter, yearFilter, monthFilter, q]);
 
   const filteredExpenses = useMemo(() => {
     return activeExpenses.filter((e) => {
       if (filterValue && e.category !== filterValue) return false;
+      if (!matchesDate(e.expenseDate)) return false;
       if (!q) return true;
       return (
         e.title.toLowerCase().includes(q) ||
@@ -203,9 +253,12 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
         (e.notes ?? '').toLowerCase().includes(q)
       );
     });
-  }, [activeExpenses, filterValue, q]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeExpenses, filterValue, yearFilter, monthFilter, q]);
 
-  const hasFilters = Boolean(search.trim() || filterValue);
+  const hasFilters = Boolean(
+    search.trim() || filterValue || yearFilter || monthFilter || statusFilter,
+  );
 
   const tabTitle =
     tab === 'collection'
@@ -380,44 +433,103 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
           onReset={() => {
             setSearch('');
             setFilterValue('');
+            setYearFilter('');
+            setMonthFilter('');
+            setStatusFilter('');
           }}
           filters={
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                {tab === 'collection' ? 'Method' : 'Category'}
-              </label>
-              <select
-                value={filterValue}
-                onChange={(e) => setFilterValue(e.target.value)}
-                className={FILTER_SELECT_CLASS}
-              >
-                {tab === 'collection' ? (
-                  <>
-                    <option value="">All Methods</option>
-                    <option value="upi">UPI</option>
-                    <option value="bank_transfer">Bank Transfer</option>
-                    <option value="cash">Cash</option>
-                  </>
-                ) : tab === 'pending' ? (
-                  <>
-                    <option value="">All Categories</option>
-                    <option value="maintenance">Maintenance</option>
-                    <option value="yearly_fund">Yearly Fund</option>
-                    <option value="event">Event</option>
-                    <option value="penalty">Penalty</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="">All Categories</option>
-                    {expenseCategories.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </>
-                )}
-              </select>
-            </div>
+            <>
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  Year
+                </label>
+                <select
+                  value={yearFilter}
+                  onChange={(e) => setYearFilter(e.target.value)}
+                  className={FILTER_SELECT_CLASS}
+                >
+                  <option value="">All Years</option>
+                  {availableYears.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  Month
+                </label>
+                <select
+                  value={monthFilter}
+                  onChange={(e) => setMonthFilter(e.target.value)}
+                  className={FILTER_SELECT_CLASS}
+                >
+                  <option value="">All Months</option>
+                  {MONTH_NAMES.map((m, idx) => (
+                    <option key={m} value={idx + 1}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  {tab === 'collection' ? 'Method' : 'Category'}
+                </label>
+                <select
+                  value={filterValue}
+                  onChange={(e) => setFilterValue(e.target.value)}
+                  className={FILTER_SELECT_CLASS}
+                >
+                  {tab === 'collection' ? (
+                    <>
+                      <option value="">All Methods</option>
+                      <option value="upi">UPI</option>
+                      <option value="bank_transfer">Bank Transfer</option>
+                      <option value="cash">Cash</option>
+                    </>
+                  ) : tab === 'pending' ? (
+                    <>
+                      <option value="">All Categories</option>
+                      <option value="maintenance">Maintenance</option>
+                      <option value="yearly_fund">Yearly Fund</option>
+                      <option value="event">Event</option>
+                      <option value="penalty">Penalty</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="">All Categories</option>
+                      {expenseCategories.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </>
+                  )}
+                </select>
+              </div>
+
+              {tab === 'pending' && (
+                <div className="flex flex-col gap-1">
+                  <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Status
+                  </label>
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className={FILTER_SELECT_CLASS}
+                  >
+                    <option value="">All Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="partial">Partial</option>
+                    <option value="overdue">Overdue</option>
+                  </select>
+                </div>
+              )}
+            </>
           }
         />
       </div>
