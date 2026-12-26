@@ -43,7 +43,11 @@ function formatPeriodLabel(ym: string): string {
   const [y, m] = ym.split('-');
   const idx = Number(m) - 1;
   if (!y || idx < 0 || idx > 11) return ym;
-  return `${MONTH_SHORT[idx]} ${y.slice(-2)}`;
+  return `${MONTH_SHORT[idx]} ${y}`;
+}
+
+function formatAxisNumber(value: number): string {
+  return Math.round(value).toLocaleString('en-IN');
 }
 
 function formatMoney(value: number, symbol = '₹'): string {
@@ -191,38 +195,33 @@ export function RevenueChart() {
           </div>
         ) : (
           <>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-              <div className="flex items-center gap-4">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#0f766e]" />
-                  SaaS Subscription Revenue
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                  <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
-                  Societies Onboarded
-                </span>
-              </div>
-
-              {activePoint && (
-                <div className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-800">
+            {activePoint && (
+              <div className="mb-1 flex justify-end px-1 text-[11px] font-semibold">
+                <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-800">
                   <span className="mr-2 text-slate-500">
                     {activePoint.label}:
                   </span>
-                  <span className="mr-2 text-[#0f766e]">
+                  <span className="mr-2 text-[#0d9488]">
                     {formatMoney(activePoint.revenue)}
                   </span>
-                  <span className="text-indigo-500">
-                    {activePoint.onboarded} onboarded
+                  <span className="text-slate-500">
+                    ({activePoint.onboarded} onboarded)
                   </span>
-                </div>
-              )}
-            </div>
+                </span>
+              </div>
+            )}
 
             <svg
               viewBox={`0 0 ${width} ${height}`}
-              className="h-[220px] w-full overflow-visible"
+              className="h-[240px] w-full overflow-visible"
               onMouseLeave={() => setHoverIdx(null)}
             >
+              <defs>
+                <linearGradient id="mrrAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0d9488" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#0d9488" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
               {[0, 0.25, 0.5, 0.75, 1].map((t) => {
                 const y = padT + plotH - t * plotH;
                 return (
@@ -242,17 +241,17 @@ export function RevenueChart() {
                       textAnchor="end"
                       className="fill-slate-400 text-[10px]"
                     >
-                      {formatMoney(maxRevenue * t)}
+                      {formatAxisNumber(maxRevenue * t)}
                     </text>
                   </g>
                 );
               })}
 
-              <path d={areaPath} fill="#0f766e" fillOpacity="0.14" />
+              <path d={areaPath} fill="url(#mrrAreaGrad)" />
               <path
                 d={linePath}
                 fill="none"
-                stroke="#0f766e"
+                stroke="#0d9488"
                 strokeWidth="2.5"
                 strokeLinejoin="round"
                 strokeLinecap="round"
