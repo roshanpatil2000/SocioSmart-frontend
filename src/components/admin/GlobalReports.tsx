@@ -81,6 +81,20 @@ function formatDate(value: unknown): string {
   });
 }
 
+const BILL_CATEGORY_LABELS: Record<string, string> = {
+  maintenance: 'Maintenance',
+  yearly_fund: 'Yearly Fund',
+  event: 'Event',
+  penalty: 'Penalty',
+};
+
+const BILL_CATEGORY_BADGE: Record<string, string> = {
+  maintenance: 'bg-[#0f766e]/10 text-[#0f766e]',
+  yearly_fund: 'bg-blue-100 text-blue-800',
+  event: 'bg-purple-100 text-purple-800',
+  penalty: 'bg-red-100 text-red-700',
+};
+
 function exportRowsToCsv(
   filename: string,
   rows: Record<string, unknown>[],
@@ -114,6 +128,7 @@ export function GlobalReports() {
   const [dateTo, setDateTo] = useState('');
   const [buildingId, setBuildingId] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -128,6 +143,7 @@ export function GlobalReports() {
       dateTo?: string;
       buildingId?: string;
       statusFilter?: string;
+      categoryFilter?: string;
     }) => {
       setLoading(true);
       setError(null);
@@ -141,6 +157,7 @@ export function GlobalReports() {
         const dt = overrides?.dateTo ?? dateTo;
         const bId = overrides?.buildingId ?? buildingId;
         const st = overrides?.statusFilter ?? statusFilter;
+        const cat = overrides?.categoryFilter ?? categoryFilter;
 
         if (sId) params.set('societyId', sId);
         params.set('report', rType);
@@ -150,6 +167,7 @@ export function GlobalReports() {
         if (dt) params.set('dateTo', dt);
         if (bId) params.set('buildingId', bId);
         if (st) params.set('status', st);
+        if (cat) params.set('category', cat);
 
         const token = getToken();
         const res = await apiRequest<ReportResponse>(
@@ -181,6 +199,7 @@ export function GlobalReports() {
       dateTo,
       buildingId,
       statusFilter,
+      categoryFilter,
     ],
   );
 
@@ -502,6 +521,24 @@ export function GlobalReports() {
                 </select>
               </div>
             )}
+            {(reportType === 'billing' || reportType === 'outstanding') && (
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Category
+                </label>
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                >
+                  <option value="">All Categories</option>
+                  <option value="maintenance">Maintenance</option>
+                  <option value="yearly_fund">Yearly Fund</option>
+                  <option value="event">Event</option>
+                  <option value="penalty">Penalty</option>
+                </select>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => void loadReport()}
@@ -717,7 +754,18 @@ export function GlobalReports() {
                     {reportType === 'billing' && (
                       <>
                         <td className="px-5 py-3 font-mono font-semibold text-slate-900">
-                          {String(row.billNumber)}
+                          <div>{String(row.billNumber)}</div>
+                          <span
+                            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              BILL_CATEGORY_BADGE[
+                                String(row.category ?? 'maintenance')
+                              ] ?? 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {BILL_CATEGORY_LABELS[
+                              String(row.category ?? 'maintenance')
+                            ] ?? String(row.category ?? 'maintenance')}
+                          </span>
                         </td>
                         <td className="px-5 py-3 text-slate-700">
                           {String(row.unitNumber)} ({String(row.buildingName)})
@@ -764,7 +812,18 @@ export function GlobalReports() {
                     {reportType === 'outstanding' && (
                       <>
                         <td className="px-5 py-3 font-mono font-semibold text-slate-900">
-                          {String(row.billNumber)}
+                          <div>{String(row.billNumber)}</div>
+                          <span
+                            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              BILL_CATEGORY_BADGE[
+                                String(row.category ?? 'maintenance')
+                              ] ?? 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {BILL_CATEGORY_LABELS[
+                              String(row.category ?? 'maintenance')
+                            ] ?? String(row.category ?? 'maintenance')}
+                          </span>
                         </td>
                         <td className="px-5 py-3 text-slate-700">
                           {String(row.unitNumber)} ({String(row.buildingName)})
