@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Reusable global spinner & skeleton loader primitives for SocioSmart.
- * Automatically adapts to light and dark themes via Tailwind & globals.css tokens.
+ * Reusable animated global loader & shimmering skeleton primitives for SocioSmart.
+ * Automatically adapts to light and dark themes via globals.css tokens.
  */
 
 export function GlobalLoader({
@@ -18,16 +18,25 @@ export function GlobalLoader({
       aria-live="polite"
       className="flex flex-col items-center justify-center gap-3 p-6 text-center"
     >
-      <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#0f766e]/20 border-t-[#0f766e]" />
+      <div className="relative h-12 w-12">
+        <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-[#0f766e]/20 border-t-[#0f766e]" />
+        <span
+          className="absolute inset-1.5 animate-spin rounded-full border-[3px] border-transparent border-b-[#0d9488]"
+          style={{ animationDirection: 'reverse', animationDuration: '0.85s' }}
+        />
+        <span className="absolute inset-[18px] animate-pulse rounded-full bg-[#0f766e]/60" />
+      </div>
       {label && (
-        <span className="text-xs font-semibold text-slate-500">{label}</span>
+        <span className="text-xs font-semibold tracking-wide text-slate-500">
+          {label}
+        </span>
       )}
     </div>
   );
 
   if (fullScreen) {
     return (
-      <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-white/70 backdrop-blur-sm">
+      <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-white/75 backdrop-blur-sm">
         {inner}
       </div>
     );
@@ -40,7 +49,7 @@ export function Skeleton({ className = '' }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-md bg-slate-200/80 ${className}`}
+      className={`skeleton-shimmer rounded-md ${className}`}
     />
   );
 }
@@ -59,9 +68,14 @@ export function SkeletonCardGrid({
           key={idx}
           className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
         >
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="mt-3 h-7 w-32" />
-          <Skeleton className="mt-2 h-3 w-28" />
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="mt-3 h-7 w-28" />
+              <Skeleton className="mt-2 h-3 w-32" />
+            </div>
+            <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
+          </div>
         </div>
       ))}
     </div>
