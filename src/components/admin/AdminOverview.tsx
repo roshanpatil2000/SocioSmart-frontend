@@ -15,6 +15,27 @@ interface SocietyRow {
   email: string;
   contactNumber: string;
   status: string;
+  _count?: { units?: number; buildings?: number; residents?: number };
+  plan?: { price?: string | number | null } | null;
+  subscriptionPlan?: { price?: string | number | null } | null;
+}
+
+interface BillingSummaryKpis {
+  kpis?: {
+    totalCollection: number;
+    totalBilled: number;
+    totalPending: number;
+    totalExpenses: number;
+    currentBalance: number;
+  };
+  selectedSociety?: { currencySymbol?: string } | null;
+}
+
+function formatMoney(value: number, symbol = '₹'): string {
+  return `${symbol}${value.toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 interface AuditLogRow {
@@ -35,32 +56,20 @@ interface DemoRequestRow {
   createdAt: string;
 }
 
-const HEALTH_METRICS = [
-  {
-    label: 'Total Platform Invoicing',
-    value: '—',
-    sub: 'Across all registered societies',
-    valueColor: 'text-slate-900',
-  },
-  {
-    label: 'Total Collections Realized',
-    value: '—',
-    sub: 'Realized maintenance receipts',
-    valueColor: 'text-[#15803d]',
-  },
-  {
-    label: 'Total Outstanding Arrears',
-    value: '—',
-    sub: 'Pending tenant reconciliation',
-    valueColor: 'text-[#b91c1c]',
-  },
-  {
-    label: 'Society Operating Expenses',
-    value: '—',
-    sub: 'Contractor & utility vouchers',
-    valueColor: 'text-[#b45309]',
-  },
-];
+interface ActiveSubscriptionRow {
+  id: number;
+  status: string;
+  plan?: { price?: string | number | null } | null;
+}
+
+interface SubscriptionHistoryRow {
+  id: number;
+  changeType: string;
+  priceApplied: string | number;
+  createdAt: string;
+  society?: { name?: string; code?: string } | null;
+  newPlan?: { name?: string } | null;
+}
 
 function getAuthHeaders(): Record<string, string> {
   const token = getToken();
@@ -71,6 +80,9 @@ export function AdminOverview() {
   const [societies, setSocieties] = useState<SocietyRow[]>([]);
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
   const [leads, setLeads] = useState<DemoRequestRow[]>([]);
+  const [subLogs, setSubLogs] = useState<SubscriptionHistoryRow[]>([]);
+  const [activeSubs, setActiveSubs] = useState<ActiveSubscriptionRow[]>([]);
+  const [billing, setBilling] = useState<BillingSummaryKpis | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,14 +94,28 @@ export function AdminOverview() {
       apiRequest<SocietyRow[]>('/societies', { headers }),
       apiRequest<AuditLogRow[]>('/audit-logs?limit=5', { headers }),
       apiRequest<DemoRequestRow[]>('/demo-requests', { headers }),
+      apiRequest<BillingSummaryKpis>('/billing/summary', { headers }).catch(
+        () => null,
+      ),
+      apiRequest<SubscriptionHistoryRow[]>('/subscription-plans/history', {
+        headers,
+      }).catch(() => []),
+      apiRequest<ActiveSubscriptionRow[]>('/subscription-plans/societies', {
+        headers,
+      }).catch(() => []),
     ])
-      .then(([socList, logList, leadList]) => {
-        if (!active) return;
-        setSocieties(socList);
-        setLogs(logList);
-        setLeads(leadList);
-        setLoading(false);
-      })
+      .then(
+        ([socList, logList, leadList, billingSummary, historyList, subsList]) => {
+          if (!active) return;
+          setSocieties(socList);
+          setLogs(logList);
+          setLeads(leadList);
+          setBilling(billingSummary);
+          setSubLogs(Array.isArray(historyList) ? historyList.slice(0, 5) : []);
+          setActiveSubs(Array.isArray(subsList) ? subsList : []);
+          setLoading(false);
+        },
+      )
       .catch((err: unknown) => {
         if (!active) return;
         setError(
@@ -107,6 +133,65 @@ export function AdminOverview() {
 
   const activeSocieties = societies.filter((s) => s.status === 'active').length;
   const pendingLeads = leads.filter((l) => l.status === 'pending').length;
+  const symbol = billing?.selectedSociety?.currencySymbol ?? '₹';
+
+  const managedUnits = societies.reduce(
+    (sum, s) => sum + Number(s._count?.units ?? 0),
+    0,
+  );
+  const managedBuildings = societies.reduce(
+    (sum, s) => sum + Number(s._count?.buildings ?? 0),
+    0,
+  );
+  const managedResidents = societies.reduce(
+    (sum, s) => sum + Number(s._count?.residents ?? 0),
+    0,
+  );
+  const activeSubsCount = activeSubs.filter(
+    (s) => s.status === 'active',
+  ).length;
+  const activeSubRate =
+    societies.length > 0
+      ? Math.round((activeSubsCount / societies.length) * 100)
+      : 0;
+  const monthlyMrr = activeSubs
+    .filter((s) => s.status === 'active')
+    .reduce((sum, s) => sum + Number(s.plan?.price ?? 0), 0);
+
+  const HEALTH_METRICS = [
+    {
+      label: 'Total Platform Invoicing',
+      value: loading
+        ? '…'
+        : formatMoney(billing?.kpis?.totalBilled ?? 0, symbol),
+      sub: 'Across all registered societies',
+      valueColor: 'text-slate-900',
+    },
+    {
+      label: 'Total Collections Realized',
+      value: loading
+        ? '…'
+        : formatMoney(billing?.kpis?.totalCollection ?? 0, symbol),
+      sub: 'Realized maintenance receipts',
+      valueColor: 'text-[#15803d]',
+    },
+    {
+      label: 'Total Outstanding Arrears',
+      value: loading
+        ? '…'
+        : formatMoney(billing?.kpis?.totalPending ?? 0, symbol),
+      sub: 'Pending tenant reconciliation',
+      valueColor: 'text-[#b91c1c]',
+    },
+    {
+      label: 'Society Operating Expenses',
+      value: loading
+        ? '…'
+        : formatMoney(billing?.kpis?.totalExpenses ?? 0, symbol),
+      sub: 'Contractor & utility vouchers',
+      valueColor: 'text-[#b45309]',
+    },
+  ];
 
   const kpiCards = [
     {
@@ -120,21 +205,28 @@ export function AdminOverview() {
     },
     {
       label: 'Total Managed Units',
-      value: '—',
-      sub: 'Blocks & resident flats',
+      value: loading ? '…' : managedUnits > 0 ? String(managedUnits) : '—',
+      sub:
+        managedBuildings > 0 || managedResidents > 0
+          ? `${managedBuildings} Blocks • ${managedResidents} Residents`
+          : 'Blocks & resident flats',
       icon: 'fi-rr-home',
       iconBg: 'bg-cyan-50 text-cyan-600',
     },
     {
-      label: 'Demo Inquiries',
-      value: loading ? '…' : String(leads.length),
-      sub: loading ? 'Incoming leads' : `${pendingLeads} pending review`,
-      icon: 'fi-rr-phone-call',
+      label: 'Active Subscriptions',
+      value: loading ? '…' : String(activeSubsCount),
+      sub: loading ? 'Active plans' : `${activeSubRate}% Active coverage`,
+      icon: 'fi-rr-credit-card',
       iconBg: 'bg-emerald-50 text-emerald-600',
     },
     {
       label: 'Estimated Monthly MRR',
-      value: '—',
+      value: loading
+        ? '…'
+        : monthlyMrr > 0
+          ? formatMoney(monthlyMrr, symbol)
+          : '—',
       sub: 'Recurring platform revenue',
       icon: 'fi-rr-dollar',
       iconBg: 'bg-amber-50 text-amber-600',
@@ -244,11 +336,65 @@ export function AdminOverview() {
         </div>
       </div>
 
-      {/* Charts & Analytics Row (matching PHP admin/dashboard.php) */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* Charts & Analytics Row (RevenueChart 2/4 | Subscription Logs 1/4 | Audit Logs 1/4) */}
+      <div className="grid gap-4 lg:grid-cols-4">
         <RevenueChart />
 
-        {/* Audit & Security Logs Feed (1/3 width) */}
+        {/* Subscription Logs Feed (1/4 width) */}
+        <div className="flex flex-col rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <i
+                aria-hidden="true"
+                className="fi fi-rr-receipt text-base leading-none text-[#0f766e]"
+              />
+              <span>Subscription Logs</span>
+            </div>
+            <Link
+              href="/admin/plans"
+              className="rounded border border-slate-200 px-2.5 py-1 text-[0.72rem] font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              View All &rarr;
+            </Link>
+          </div>
+          <div className="flex-1 divide-y divide-slate-100">
+            {loading ? (
+              <div className="px-4 py-8 text-center text-xs text-slate-500">
+                Loading subscriptions...
+              </div>
+            ) : subLogs.length === 0 ? (
+              <div className="px-4 py-8 text-center text-xs text-slate-500">
+                No subscription activity yet.
+              </div>
+            ) : (
+              subLogs.map((item) => (
+                <div key={item.id} className="px-4 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-bold capitalize text-slate-900">
+                      {item.changeType.replace(/_/g, ' ')}
+                    </span>
+                    <span className="shrink-0 text-[11px] font-semibold text-[#0f766e]">
+                      {formatMoney(Number(item.priceApplied ?? 0), symbol)}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                    {item.newPlan?.name ?? 'Plan'} &bull;{' '}
+                    {item.society?.name ?? 'Society'}
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-slate-400">
+                    {new Date(item.createdAt).toLocaleDateString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Audit & Security Logs Feed (1/4 width) */}
         <div className="flex flex-col rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">

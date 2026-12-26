@@ -88,6 +88,7 @@ interface BillRow {
   id: number;
   billNumber: string;
   billingMonth: string;
+  category?: string;
   amount: string | number;
   paidAmount: string | number;
   dueDate: string;
@@ -223,6 +224,20 @@ const MODE_OPTIONS: {
   },
 ];
 
+const BILL_CATEGORY_LABELS: Record<string, string> = {
+  maintenance: 'Maintenance',
+  yearly_fund: 'Yearly Fund',
+  event: 'Event',
+  penalty: 'Penalty',
+};
+
+const BILL_CATEGORY_BADGE: Record<string, string> = {
+  maintenance: 'bg-[#0f766e]/10 text-[#0f766e]',
+  yearly_fund: 'bg-blue-100 text-blue-800',
+  event: 'bg-purple-100 text-purple-800',
+  penalty: 'bg-red-100 text-red-700',
+};
+
 const BILL_STATUS_BADGE: Record<string, string> = {
   paid: 'bg-green-100 text-green-800',
   partial: 'bg-blue-100 text-blue-800',
@@ -242,6 +257,7 @@ export function SocietyBilling() {
   const [billSearch, setBillSearch] = useState('');
   const [billStatusFilter, setBillStatusFilter] = useState('');
   const [billMonthFilter, setBillMonthFilter] = useState('');
+  const [billCategoryFilter, setBillCategoryFilter] = useState('');
 
   // Modals
   const [ruleModalOpen, setRuleModalOpen] = useState(false);
@@ -368,6 +384,8 @@ export function SocietyBilling() {
     return (data?.bills ?? []).filter((b) => {
       if (billStatusFilter && b.status !== billStatusFilter) return false;
       if (billMonthFilter && b.billingMonth !== billMonthFilter) return false;
+      if (billCategoryFilter && (b.category ?? 'maintenance') !== billCategoryFilter)
+        return false;
       if (!q) return true;
       return (
         b.billNumber.toLowerCase().includes(q) ||
@@ -375,10 +393,19 @@ export function SocietyBilling() {
         b.billingMonth.toLowerCase().includes(q)
       );
     });
-  }, [data?.bills, billSearch, billStatusFilter, billMonthFilter]);
+  }, [
+    data?.bills,
+    billSearch,
+    billStatusFilter,
+    billMonthFilter,
+    billCategoryFilter,
+  ]);
 
   const hasBillFilters = Boolean(
-    billSearch.trim() || billStatusFilter || billMonthFilter,
+    billSearch.trim() ||
+      billStatusFilter ||
+      billMonthFilter ||
+      billCategoryFilter,
   );
 
   async function handleSaveRule(event: FormEvent<HTMLFormElement>) {
@@ -543,7 +570,7 @@ export function SocietyBilling() {
             <span>View Global Reports</span>
           </Link>
           <Link
-            href="/admin/reports"
+            href={societyId ? `/admin/billing/${societyId}` : '/admin/billing'}
             className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
           >
             <i
