@@ -160,9 +160,9 @@ export function AdminProfile() {
         </p>
       </div>
 
-      <div className="grid max-w-5xl gap-6 lg:grid-cols-2">
+      <div className="grid max-w-5xl items-stretch gap-6 lg:grid-cols-2">
         {/* Profile Information Card */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-4 text-sm font-bold text-slate-900">
             <i
               aria-hidden="true"
@@ -170,7 +170,7 @@ export function AdminProfile() {
             />
             <span>Profile Information</span>
           </div>
-          <div className="p-5">
+          <div className="flex flex-1 flex-col p-5">
             {profileSuccess && (
               <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5 text-xs text-green-800">
                 {profileSuccess}
@@ -185,7 +185,10 @@ export function AdminProfile() {
               </div>
             )}
 
-            <form onSubmit={handleUpdateProfile} className="space-y-4">
+            <form
+              onSubmit={handleUpdateProfile}
+              className="flex flex-1 flex-col gap-4"
+            >
               <div>
                 <label
                   htmlFor="profileName"
@@ -267,7 +270,7 @@ export function AdminProfile() {
               <button
                 type="submit"
                 disabled={loading || savingProfile}
-                className="rounded-md bg-[#0f766e] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0d655f] disabled:opacity-60"
+                className="mt-auto w-fit rounded-md bg-[#0f766e] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0d655f] disabled:opacity-60"
               >
                 {savingProfile ? 'Saving...' : 'Save Changes'}
               </button>
@@ -276,7 +279,7 @@ export function AdminProfile() {
         </div>
 
         {/* Change Password Card */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-4 text-sm font-bold text-slate-900">
             <i
               aria-hidden="true"
@@ -284,7 +287,7 @@ export function AdminProfile() {
             />
             <span>Change Password</span>
           </div>
-          <div className="p-5">
+          <div className="flex flex-1 flex-col p-5">
             {passwordError && (
               <div
                 role="alert"
@@ -294,7 +297,10 @@ export function AdminProfile() {
               </div>
             )}
 
-            <form onSubmit={handleChangePassword} className="space-y-4">
+            <form
+              onSubmit={handleChangePassword}
+              className="flex flex-1 flex-col gap-4"
+            >
               <div>
                 <label
                   htmlFor="current_password"
@@ -354,7 +360,7 @@ export function AdminProfile() {
               <button
                 type="submit"
                 disabled={savingPassword}
-                className="rounded-md bg-[#0f766e] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0d655f] disabled:opacity-60"
+                className="mt-auto w-fit rounded-md bg-[#0f766e] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0d655f] disabled:opacity-60"
               >
                 {savingPassword ? 'Updating...' : 'Change Password'}
               </button>
