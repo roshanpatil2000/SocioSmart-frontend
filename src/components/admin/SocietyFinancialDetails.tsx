@@ -249,16 +249,6 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Link
-            href="/admin/billing"
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <i
-              aria-hidden="true"
-              className="fi fi-rr-arrow-left text-[11px] leading-none"
-            />
-            <span>Back to Billing</span>
-          </Link>
-          <Link
             href="/admin/reports"
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
@@ -381,9 +371,9 @@ export function SocietyFinancialDetails({ societyId }: { societyId: string }) {
           </span>
         </div>
 
-        <div className="overflow-x-auto print:overflow-visible">
+        <div className="max-h-[520px] overflow-auto print:max-h-none print:overflow-visible">
           <table className="w-full min-w-[640px] text-left text-sm print:min-w-0">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 print:static">
               {tab === 'collection' && (
                 <tr>
                   <th className="px-5 py-3">Receipt #</th>
