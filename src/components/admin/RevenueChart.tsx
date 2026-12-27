@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -59,37 +60,31 @@ function formatMoney(value: number, symbol = '₹'): string {
 }
 
 export function RevenueChart() {
-  const [societies, setSocieties] = useState<SocietyRow[]>([]);
-  const [subHistory, setSubHistory] = useState<SubscriptionHistoryRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    const token = getToken();
-    const headers: Record<string, string> = token
-      ? { Authorization: `Bearer ${token}` }
-      : {};
+  const { data: chartData, isLoading: loading } = useQuery({
+    queryKey: ['admin-revenue-chart'],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const token = getToken();
+      const headers: Record<string, string> = token
+        ? { Authorization: `Bearer ${token}` }
+        : {};
+      const [socs, history] = await Promise.all([
+        apiRequest<SocietyRow[]>('/societies', { headers }).catch(() => []),
+        apiRequest<SubscriptionHistoryRow[]>('/subscription-plans/history', {
+          headers,
+        }).catch(() => []),
+      ]);
+      return {
+        societies: Array.isArray(socs) ? socs : [],
+        subHistory: Array.isArray(history) ? history : [],
+      };
+    },
+  });
 
-    Promise.all([
-      apiRequest<SocietyRow[]>('/societies', { headers }).catch(() => []),
-      apiRequest<SubscriptionHistoryRow[]>('/subscription-plans/history', {
-        headers,
-      }).catch(() => []),
-    ])
-      .then(([socs, history]) => {
-        if (!active) return;
-        setSocieties(Array.isArray(socs) ? socs : []);
-        setSubHistory(Array.isArray(history) ? history : []);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const societies = chartData?.societies ?? [];
+  const subHistory = chartData?.subHistory ?? [];
 
   const points = useMemo<ChartPoint[]>(() => {
     const map = new Map<string, { revenue: number; onboarded: number }>();
