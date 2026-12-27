@@ -303,7 +303,7 @@ export function DemoRequestsTable() {
             {stats.total}
           </div>
         </SpotlightCard>
-        <SpotlightCard className="border-l-4 border-l-amber-500 p-4">
+        <SpotlightCard className="p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-amber-500">
             New Requests
           </div>
@@ -311,7 +311,7 @@ export function DemoRequestsTable() {
             {stats.newCount}
           </div>
         </SpotlightCard>
-        <SpotlightCard className="border-l-4 border-l-sky-500 p-4">
+        <SpotlightCard className="p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-sky-500">
             Contacted
           </div>
@@ -319,7 +319,7 @@ export function DemoRequestsTable() {
             {stats.contacted}
           </div>
         </SpotlightCard>
-        <SpotlightCard className="border-l-4 border-l-[#0d9488] p-4">
+        <SpotlightCard className="p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-[#0f766e]">
             Converted
           </div>
@@ -327,7 +327,7 @@ export function DemoRequestsTable() {
             {stats.converted}
           </div>
         </SpotlightCard>
-        <SpotlightCard className="border-l-4 border-l-green-500 p-4">
+        <SpotlightCard className="p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-green-500">
             Closed
           </div>
