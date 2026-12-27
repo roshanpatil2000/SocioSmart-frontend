@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ApiError } from '@/lib/api';
+import { BackgroundBeams } from '@/components/ui/background-beams';
 import { login, saveSession } from '@/lib/auth';
 import { getDashboardRoute, ROLES } from '@/lib/constants';
 
@@ -60,8 +61,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-[#ecfdf5] via-[#f4f9f8] to-[#e6f4f1] px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-8 shadow-[0_20px_50px_-20px_rgba(15,118,110,0.18)]">
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#ecfdf5] via-[#f4f9f8] to-[#e6f4f1] px-4 py-12">
+      <BackgroundBeams />
+      <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-8 shadow-[0_20px_50px_-20px_rgba(15,118,110,0.18)]">
         {/* Brand Header */}
         <div className="mb-7 flex flex-col items-center text-center">
           <Link href="/" className="mb-5 flex items-center gap-2.5">

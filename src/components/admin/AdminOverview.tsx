@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { RevenueChart } from '@/components/admin/RevenueChart';
 import { Skeleton, SkeletonCardGrid } from '@/components/common/Loaders';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -268,9 +269,9 @@ export function AdminOverview() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {kpiCards.map((card) => (
-            <div
+            <SpotlightCard
               key={card.label}
-              className="flex items-start justify-between rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+              className="flex items-start justify-between p-5"
             >
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -291,7 +292,7 @@ export function AdminOverview() {
                   className={`fi ${card.icon} text-lg leading-none`}
                 />
               </div>
-            </div>
+            </SpotlightCard>
           ))}
         </div>
       )}
