@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { RevenueChart } from '@/components/admin/RevenueChart';
-import { Skeleton } from '@/components/common/Loaders';
+import { Skeleton, SkeletonCardGrid } from '@/components/common/Loaders';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -275,34 +275,38 @@ export function AdminOverview() {
       )}
 
       {/* SaaS Global KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpiCards.map((card) => (
-          <div
-            key={card.label}
-            className="flex items-start justify-between rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
-          >
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {card.label}
-              </p>
-              <p className="mt-1.5 text-2xl font-extrabold text-slate-900">
-                {loading ? <Skeleton className="my-1 h-7 w-24" /> : card.value}
-              </p>
-              <p className="mt-1.5 text-xs font-medium text-emerald-700">
-                {card.sub}
-              </p>
-            </div>
+      {loading ? (
+        <SkeletonCardGrid count={4} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {kpiCards.map((card) => (
             <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${card.iconBg}`}
+              key={card.label}
+              className="flex items-start justify-between rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
             >
-              <i
-                aria-hidden="true"
-                className={`fi ${card.icon} text-lg leading-none`}
-              />
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {card.label}
+                </p>
+                <p className="mt-1.5 text-2xl font-extrabold text-slate-900">
+                  {card.value}
+                </p>
+                <p className="mt-1.5 text-xs font-medium text-emerald-700">
+                  {card.sub}
+                </p>
+              </div>
+              <div
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${card.iconBg}`}
+              >
+                <i
+                  aria-hidden="true"
+                  className={`fi ${card.icon} text-lg leading-none`}
+                />
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Multi-Society Operational Collections & Financial Health */}
       <div className="rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
@@ -316,28 +320,35 @@ export function AdminOverview() {
           </span>
         </div>
         <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
-          {HEALTH_METRICS.map((metric) => (
-            <div
-              key={metric.label}
-              className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3.5"
-            >
-              <div className="text-[0.7rem] font-bold uppercase text-slate-500">
-                {metric.label}
-              </div>
-              <div
-                className={`mt-1 text-xl font-extrabold ${metric.valueColor}`}
-              >
-                {loading ? (
-                  <Skeleton className="my-1 h-6 w-28" />
-                ) : (
-                  metric.value
-                )}
-              </div>
-              <div className="mt-1 text-[0.74rem] text-slate-500">
-                {metric.sub}
-              </div>
-            </div>
-          ))}
+          {loading
+            ? Array.from({ length: 4 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3.5"
+                >
+                  <Skeleton className="h-3 w-28" />
+                  <Skeleton className="mt-2.5 h-6 w-24" />
+                  <Skeleton className="mt-2 h-3 w-32" />
+                </div>
+              ))
+            : HEALTH_METRICS.map((metric) => (
+                <div
+                  key={metric.label}
+                  className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3.5"
+                >
+                  <div className="text-[0.7rem] font-bold uppercase text-slate-500">
+                    {metric.label}
+                  </div>
+                  <div
+                    className={`mt-1 text-xl font-extrabold ${metric.valueColor}`}
+                  >
+                    {metric.value}
+                  </div>
+                  <div className="mt-1 text-[0.74rem] text-slate-500">
+                    {metric.sub}
+                  </div>
+                </div>
+              ))}
         </div>
       </div>
 
