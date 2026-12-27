@@ -15,6 +15,7 @@ import {
   useTableSort,
 } from '@/components/common/TableControls';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
+import { Button } from '@/components/ui/button';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -491,13 +492,13 @@ export function DemoRequestsTable() {
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => openLeadModal(row)}
-                          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                         >
                           Manage
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   );
