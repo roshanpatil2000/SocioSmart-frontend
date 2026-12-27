@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -16,6 +16,17 @@ export default function LoginPage() {
   const [forgotNotice, setForgotNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Immediately strip any credentials if ever present in URL query string
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.search.includes('identifier=') ||
+        window.location.search.includes('password='))
+    ) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,7 +106,12 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <form
+          method="post"
+          onSubmit={handleSubmit}
+          className="space-y-5"
+          noValidate
+        >
           <div>
             <label
               htmlFor="identifier"
@@ -105,7 +121,6 @@ export default function LoginPage() {
             </label>
             <input
               id="identifier"
-              name="identifier"
               type="text"
               autoComplete="username"
               value={identifier}
@@ -136,7 +151,6 @@ export default function LoginPage() {
             <div className="relative">
               <input
                 id="password"
-                name="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 value={password}
