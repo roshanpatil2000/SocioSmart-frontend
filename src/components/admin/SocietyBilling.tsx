@@ -8,6 +8,7 @@ import {
   TableFilterBar,
 } from '@/components/common/TableControls';
 import { SkeletonPage } from '@/components/common/Loaders';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -648,7 +649,7 @@ export function SocietyBilling() {
 
       {/* 4 KPI Cards (PHP screenshot parity) */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex items-start justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <SpotlightCard className="flex items-start justify-between p-5">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
               Total Collection
@@ -666,9 +667,9 @@ export function SocietyBilling() {
               className="fi fi-rr-check text-base leading-none"
             />
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div className="flex items-start justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <SpotlightCard className="flex items-start justify-between p-5">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
               Total Pending
@@ -686,9 +687,9 @@ export function SocietyBilling() {
               className="fi fi-rr-clock text-base leading-none"
             />
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div className="flex items-start justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <SpotlightCard className="flex items-start justify-between p-5">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
               Total Expenses
@@ -706,9 +707,9 @@ export function SocietyBilling() {
               className="fi fi-rr-dollar text-base leading-none"
             />
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div className="flex items-start justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <SpotlightCard className="flex items-start justify-between p-5">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
               Current Balance
@@ -734,7 +735,7 @@ export function SocietyBilling() {
               className="fi fi-rr-credit-card text-base leading-none"
             />
           </div>
-        </div>
+        </SpotlightCard>
       </div>
 
       {/* Maintenance Configuration Card */}
