@@ -502,6 +502,19 @@ main .overflow-auto::-webkit-scrollbar {
   background-size: 200% 100%;
 }
 
+/* Prevent random fallback glyphs while Flaticon UIcons font downloads on slow networks */
+i[class^="fi-"],
+i[class*=" fi-"] {
+  font-family: "uicons-regular-rounded" !important;
+  font-display: block;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  text-align: center;
+  line-height: 1;
+}
+
 /* Global A4 Portrait print layout for bills, receipts, and reports */
 @page {
   size: A4 portrait;
