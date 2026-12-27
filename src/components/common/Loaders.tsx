@@ -1,11 +1,13 @@
 'use client';
 
+import { memo } from 'react';
+
 /**
  * Reusable animated global loader & shimmering skeleton primitives for SocioSmart.
  * Automatically adapts to light and dark themes via globals.css tokens.
  */
 
-export function GlobalLoader({
+export const GlobalLoader = memo(function GlobalLoader({
   label = 'Loading...',
   fullScreen = false,
 }: {
@@ -43,18 +45,22 @@ export function GlobalLoader({
   }
 
   return inner;
-}
+});
 
-export function Skeleton({ className = '' }: { className?: string }) {
+export const Skeleton = memo(function Skeleton({
+  className = '',
+}: {
+  className?: string;
+}) {
   return (
     <div
       aria-hidden="true"
       className={`skeleton-shimmer rounded-md ${className}`}
     />
   );
-}
+});
 
-export function SkeletonCardGrid({
+export const SkeletonCardGrid = memo(function SkeletonCardGrid({
   count = 4,
   className = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4',
 }: {
@@ -80,9 +86,9 @@ export function SkeletonCardGrid({
       ))}
     </div>
   );
-}
+});
 
-export function SkeletonTable({
+export const SkeletonTable = memo(function SkeletonTable({
   rows = 6,
   cols = 5,
 }: {
@@ -116,9 +122,9 @@ export function SkeletonTable({
       </div>
     </div>
   );
-}
+});
 
-export function SkeletonPage() {
+export const SkeletonPage = memo(function SkeletonPage() {
   return (
     <div className="space-y-5" role="status" aria-label="Loading page">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -136,4 +142,4 @@ export function SkeletonPage() {
       <SkeletonTable rows={6} cols={5} />
     </div>
   );
-}
+});

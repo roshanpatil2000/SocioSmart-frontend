@@ -1,8 +1,9 @@
 'use client';
 
+import { memo } from 'react';
 import Link from 'next/link';
 
-export function ErrorFallback({
+export const ErrorFallback = memo(function ErrorFallback({
   error,
   reset,
   homeHref = '/',
@@ -56,4 +57,4 @@ export function ErrorFallback({
       </div>
     </div>
   );
-}
+});
