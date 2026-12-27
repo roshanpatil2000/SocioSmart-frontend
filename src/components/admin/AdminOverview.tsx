@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { RevenueChart } from '@/components/admin/RevenueChart';
 import { Skeleton, SkeletonCardGrid } from '@/components/common/Loaders';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -78,62 +78,50 @@ function getAuthHeaders(): Record<string, string> {
 }
 
 export function AdminOverview() {
-  const [societies, setSocieties] = useState<SocietyRow[]>([]);
-  const [logs, setLogs] = useState<AuditLogRow[]>([]);
-  const [leads, setLeads] = useState<DemoRequestRow[]>([]);
-  const [subLogs, setSubLogs] = useState<SubscriptionHistoryRow[]>([]);
-  const [activeSubs, setActiveSubs] = useState<ActiveSubscriptionRow[]>([]);
-  const [billing, setBilling] = useState<BillingSummaryKpis | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, isLoading, error: queryError } = useQuery({
+    queryKey: ['admin-overview'],
+    queryFn: async () => {
+      const headers = getAuthHeaders();
+      const [socList, logList, leadList, billingSummary, historyList, subsList] =
+        await Promise.all([
+          apiRequest<SocietyRow[]>('/societies', { headers }),
+          apiRequest<AuditLogRow[]>('/audit-logs?limit=5', { headers }),
+          apiRequest<DemoRequestRow[]>('/demo-requests', { headers }),
+          apiRequest<BillingSummaryKpis>('/billing/summary', { headers }).catch(
+            () => null,
+          ),
+          apiRequest<SubscriptionHistoryRow[]>('/subscription-plans/history', {
+            headers,
+          }).catch(() => []),
+          apiRequest<ActiveSubscriptionRow[]>('/subscription-plans/societies', {
+            headers,
+          }).catch(() => []),
+        ]);
 
-  useEffect(() => {
-    let active = true;
-    const headers = getAuthHeaders();
+      return {
+        societies: socList,
+        logs: logList,
+        leads: leadList,
+        billing: billingSummary,
+        subLogs: Array.isArray(historyList) ? historyList.slice(0, 5) : [],
+        activeSubs: Array.isArray(subsList) ? subsList : [],
+      };
+    },
+  });
 
-    Promise.all([
-      apiRequest<SocietyRow[]>('/societies', { headers }),
-      apiRequest<AuditLogRow[]>('/audit-logs?limit=5', { headers }),
-      apiRequest<DemoRequestRow[]>('/demo-requests', { headers }),
-      apiRequest<BillingSummaryKpis>('/billing/summary', { headers }).catch(
-        () => null,
-      ),
-      apiRequest<SubscriptionHistoryRow[]>('/subscription-plans/history', {
-        headers,
-      }).catch(() => []),
-      apiRequest<ActiveSubscriptionRow[]>('/subscription-plans/societies', {
-        headers,
-      }).catch(() => []),
-    ])
-      .then(
-        ([socList, logList, leadList, billingSummary, historyList, subsList]) => {
-          if (!active) return;
-          setSocieties(socList);
-          setLogs(logList);
-          setLeads(leadList);
-          setBilling(billingSummary);
-          setSubLogs(Array.isArray(historyList) ? historyList.slice(0, 5) : []);
-          setActiveSubs(Array.isArray(subsList) ? subsList : []);
-          setLoading(false);
-        },
-      )
-      .catch((err: unknown) => {
-        if (!active) return;
-        setError(
-          err instanceof ApiError
-            ? err.message
-            : 'Failed to load dashboard overview.',
-        );
-        setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const societies = data?.societies ?? [];
+  const logs = data?.logs ?? [];
+  const billing = data?.billing ?? null;
+  const subLogs = data?.subLogs ?? [];
+  const activeSubs = data?.activeSubs ?? [];
+  const loading = isLoading;
+  const error = queryError
+    ? queryError instanceof ApiError
+      ? queryError.message
+      : 'Failed to load dashboard overview.'
+    : null;
 
   const activeSocieties = societies.filter((s) => s.status === 'active').length;
-  const pendingLeads = leads.filter((l) => l.status === 'pending').length;
   const symbol = billing?.selectedSociety?.currencySymbol ?? '₹';
 
   const managedUnits = societies.reduce(
