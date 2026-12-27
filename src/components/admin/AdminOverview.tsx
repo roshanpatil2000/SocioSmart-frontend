@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { RevenueChart } from '@/components/admin/RevenueChart';
+import { Skeleton } from '@/components/common/Loaders';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -285,7 +286,7 @@ export function AdminOverview() {
                 {card.label}
               </p>
               <p className="mt-1.5 text-2xl font-extrabold text-slate-900">
-                {card.value}
+                {loading ? <Skeleton className="my-1 h-7 w-24" /> : card.value}
               </p>
               <p className="mt-1.5 text-xs font-medium text-emerald-700">
                 {card.sub}
@@ -326,7 +327,11 @@ export function AdminOverview() {
               <div
                 className={`mt-1 text-xl font-extrabold ${metric.valueColor}`}
               >
-                {metric.value}
+                {loading ? (
+                  <Skeleton className="my-1 h-6 w-28" />
+                ) : (
+                  metric.value
+                )}
               </div>
               <div className="mt-1 text-[0.74rem] text-slate-500">
                 {metric.sub}
@@ -359,8 +364,13 @@ export function AdminOverview() {
           </div>
           <div className="flex-1 divide-y divide-slate-100">
             {loading ? (
-              <div className="px-4 py-8 text-center text-xs text-slate-500">
-                Loading subscriptions...
+              <div className="space-y-3 p-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="space-y-1.5">
+                    <Skeleton className="h-3.5 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                ))}
               </div>
             ) : subLogs.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-slate-500">
