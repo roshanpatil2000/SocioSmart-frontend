@@ -35,7 +35,6 @@ export function SpotlightCard({
       onMouseLeave={() => setOpacity(0)}
       className={cn(
         'relative overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:border-[#0d9488]/40',
-        className,
       )}
     >
       <div
@@ -46,7 +45,7 @@ export function SpotlightCard({
           background: `radial-gradient(320px circle at ${position.x}px ${position.y}px, ${spotlightColor}, transparent 65%)`,
         }}
       />
-      <div className="relative z-10 h-full">{children}</div>
+      <div className={cn('relative z-10 h-full', className)}>{children}</div>
     </div>
   );
 }

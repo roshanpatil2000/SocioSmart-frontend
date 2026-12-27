@@ -359,6 +359,18 @@ button[aria-label="Close modal"] > i {
   border-color: var(--border-subtle);
 }
 
+/* Remove harsh native number spinner boxes for uniform inputs across browsers */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 /* Consistent right-side spacing for all <select> dropdown chevrons */
 select {
   appearance: none;
