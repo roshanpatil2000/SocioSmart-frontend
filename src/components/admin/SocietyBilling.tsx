@@ -7,6 +7,7 @@ import {
   FILTER_SELECT_CLASS,
   TableFilterBar,
 } from '@/components/common/TableControls';
+import { SkeletonPage } from '@/components/common/Loaders';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -517,6 +518,10 @@ export function SocietyBilling() {
   const soc = data?.selectedSociety;
   const symbol = soc?.currencySymbol ?? '₹';
   const currentBalance = data?.kpis.currentBalance ?? 0;
+
+  if (loading && !data) {
+    return <SkeletonPage />;
+  }
 
   return (
     <div className="space-y-5">

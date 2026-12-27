@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { SkeletonPage } from '@/components/common/Loaders';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -245,6 +246,10 @@ export function GlobalReports() {
   const totals = data?.totals ?? {};
   const isPeriodReport =
     reportType === 'monthly_finance' || reportType === 'income_vs_expense';
+
+  if (loading && !data) {
+    return <SkeletonPage />;
+  }
 
   return (
     <div className="space-y-5 print:space-y-4 print:text-slate-900">
