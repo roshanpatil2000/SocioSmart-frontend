@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ApiError } from '@/lib/api';
 import { BackgroundBeams } from '@/components/ui/background-beams';
+import { Button } from '@/components/ui/button';
 import { login, saveSession } from '@/lib/auth';
 import { getDashboardRoute, ROLES } from '@/lib/constants';
 
@@ -176,19 +177,20 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <button
+          <Button
             type="submit"
-            disabled={isSubmitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0f766e] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0d655f] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <span>{isSubmitting ? 'Signing in...' : 'Sign In'}</span>
-            {!isSubmitting && (
+            size="lg"
+            loading={isSubmitting}
+            className="w-full"
+            rightIcon={
               <i
                 aria-hidden="true"
                 className="fi fi-rr-arrow-right text-xs leading-none"
               />
-            )}
-          </button>
+            }
+          >
+            {isSubmitting ? 'Signing in...' : 'Sign In'}
+          </Button>
         </form>
       </div>
 

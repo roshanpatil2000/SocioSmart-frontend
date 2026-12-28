@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SkeletonPage } from '@/components/common/Loaders';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -928,7 +929,7 @@ function KpiCard({
           ? 'text-red-500'
           : 'text-[#0f766e]';
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm print:rounded-lg print:p-3 print:shadow-none">
+    <SpotlightCard className="p-5 print:rounded-lg print:p-3 print:shadow-none">
       <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500 print:text-[9px]">
         {label}
       </div>
@@ -940,6 +941,6 @@ function KpiCard({
           {sub}
         </div>
       )}
-    </div>
+    </SpotlightCard>
   );
 }

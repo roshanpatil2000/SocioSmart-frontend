@@ -2,6 +2,7 @@
 
 import { memo } from 'react';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 export const ErrorFallback = memo(function ErrorFallback({
   error,
@@ -37,17 +38,18 @@ export const ErrorFallback = memo(function ErrorFallback({
         </p>
       )}
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-        <button
-          type="button"
+        <Button
+          size="sm"
           onClick={reset}
-          className="inline-flex items-center gap-2 rounded-md bg-[#0f766e] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0d655f]"
+          leftIcon={
+            <i
+              aria-hidden="true"
+              className="fi fi-rr-refresh text-xs leading-none"
+            />
+          }
         >
-          <i
-            aria-hidden="true"
-            className="fi fi-rr-refresh text-xs leading-none"
-          />
-          <span>Try Again</span>
-        </button>
+          Try Again
+        </Button>
         <Link
           href={homeHref}
           className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"

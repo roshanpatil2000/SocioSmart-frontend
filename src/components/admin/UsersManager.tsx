@@ -9,6 +9,8 @@ import {
   TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
+import { Button } from '@/components/ui/button';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 
@@ -89,6 +91,7 @@ export function UsersManager() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<UserRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<UserRow | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -177,12 +180,13 @@ export function UsersManager() {
     }
   }
 
-  async function handleDelete(row: UserRow) {
-    const confirmed = window.confirm(
-      `Delete user ${row.name} (${row.email})? This action cannot be undone.`,
-    );
-    if (!confirmed) return;
+  function handleDelete(row: UserRow) {
+    setDeleteTarget(row);
+  }
 
+  async function confirmDeleteUser() {
+    if (!deleteTarget) return;
+    const row = deleteTarget;
     setSavingId(row.id);
     setError(null);
     try {
@@ -190,6 +194,7 @@ export function UsersManager() {
         method: 'DELETE',
         headers: getAuthHeaders(),
       });
+      setDeleteTarget(null);
       setRows((prev) => prev.filter((r) => r.id !== row.id));
     } catch (err) {
       setError(
@@ -496,32 +501,35 @@ export function UsersManager() {
                       </select>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="icon"
                           disabled={savingId === row.id}
                           onClick={() => openEditModal(row)}
-                          className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-blue-600 transition hover:bg-blue-50 disabled:opacity-50"
+                          title="Edit user"
+                          aria-label="Edit user"
                         >
                           <i className="fi fi-rr-edit text-xs leading-none" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon"
                           disabled={
                             savingId === row.id || currentUserId === row.id
                           }
+                          loading={savingId === row.id}
                           onClick={() => void handleDelete(row)}
-                          className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
                           title={
                             currentUserId === row.id
                               ? 'Cannot delete your own account'
                               : 'Delete user'
                           }
+                          aria-label="Delete user"
+                          className="text-red-500 hover:bg-red-50 hover:text-red-600"
                         >
                           <i className="fi fi-rr-trash text-xs leading-none" />
-                          Delete
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -695,6 +703,20 @@ export function UsersManager() {
           </div>,
           document.body,
         )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete User"
+        description={
+          deleteTarget
+            ? `Delete user ${deleteTarget.name} (${deleteTarget.email})? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete User"
+        loading={savingId === deleteTarget?.id}
+        onConfirm={() => void confirmDeleteUser()}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

@@ -10,6 +10,8 @@ import {
   TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
+import { Button } from '@/components/ui/button';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 import {
@@ -89,6 +91,7 @@ export function SocietiesTable() {
   const [savingId, setSavingId] = useState<number | null>(null);
 
   const [viewRow, setViewRow] = useState<SocietyRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SocietyRow | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<SocietyRow | null>(null);
   const [form, setForm] = useState<SocietyFormValues>(EMPTY_FORM);
@@ -261,12 +264,13 @@ export function SocietiesTable() {
     }
   }
 
-  async function handleDelete(row: SocietyRow) {
-    const confirmed = window.confirm(
-      `Delete society "${row.name}" (${row.code})? This will remove all associated buildings, units, and users.`,
-    );
-    if (!confirmed) return;
+  function handleDelete(row: SocietyRow) {
+    setDeleteTarget(row);
+  }
 
+  async function confirmDeleteSociety() {
+    if (!deleteTarget) return;
+    const row = deleteTarget;
     setSavingId(row.id);
     setError(null);
     try {
@@ -274,6 +278,7 @@ export function SocietiesTable() {
         method: 'DELETE',
         headers: getAuthHeaders(),
       });
+      setDeleteTarget(null);
       setRows((prev) => prev.filter((r) => r.id !== row.id));
     } catch (err) {
       setError(
@@ -591,43 +596,45 @@ export function SocietiesTable() {
                           />
                           <span>Open Society</span>
                         </Link>
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="icon"
                           onClick={() => setViewRow(row)}
                           title="View Details"
                           aria-label="View details"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
                         >
                           <i
                             aria-hidden="true"
                             className="fi fi-rr-eye text-xs leading-none"
                           />
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon"
                           onClick={() => openEditModal(row)}
                           title="Edit Society"
                           aria-label="Edit society"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
                         >
                           <i
                             aria-hidden="true"
                             className="fi fi-rr-edit text-xs leading-none"
                           />
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon"
                           disabled={savingId === row.id}
+                          loading={savingId === row.id}
                           onClick={() => void handleDelete(row)}
                           title="Delete Society"
                           aria-label="Delete society"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-red-200 bg-white text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                          className="text-red-500 hover:bg-red-50 hover:text-red-600"
                         >
                           <i
                             aria-hidden="true"
                             className="fi fi-rr-trash text-xs leading-none"
                           />
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -1113,6 +1120,20 @@ export function SocietiesTable() {
           </div>,
           document.body,
         )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Society"
+        description={
+          deleteTarget
+            ? `Delete society "${deleteTarget.name}" (${deleteTarget.code})? This will remove all associated buildings, units, and users.`
+            : ''
+        }
+        confirmLabel="Delete Society"
+        loading={savingId === deleteTarget?.id}
+        onConfirm={() => void confirmDeleteSociety()}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

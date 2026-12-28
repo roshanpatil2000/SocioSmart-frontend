@@ -14,6 +14,8 @@ import {
   SortableHeader,
   useTableSort,
 } from '@/components/common/TableControls';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
+import { Button } from '@/components/ui/button';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 
@@ -292,48 +294,48 @@ export function DemoRequestsTable() {
         </div>
       )}
 
-      {/* 5 Summary KPI Cards (PHP parity) */}
+      {/* 5 Summary KPI Cards (PHP parity + SpotlightCard) */}
       <div className="grid grid-cols-2 gap-4 text-center sm:grid-cols-3 lg:grid-cols-5">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <SpotlightCard className="p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
             Total Inquiries
           </div>
           <div className="mt-1 text-3xl font-extrabold text-slate-900">
             {stats.total}
           </div>
-        </div>
-        <div className="rounded-xl border border-slate-200 border-l-4 border-l-amber-500 bg-white p-4 shadow-sm">
+        </SpotlightCard>
+        <SpotlightCard className="p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-amber-500">
             New Requests
           </div>
           <div className="mt-1 text-3xl font-extrabold text-amber-500">
             {stats.newCount}
           </div>
-        </div>
-        <div className="rounded-xl border border-slate-200 border-l-4 border-l-sky-500 bg-white p-4 shadow-sm">
+        </SpotlightCard>
+        <SpotlightCard className="p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-sky-500">
             Contacted
           </div>
           <div className="mt-1 text-3xl font-extrabold text-sky-500">
             {stats.contacted}
           </div>
-        </div>
-        <div className="rounded-xl border border-slate-200 border-l-4 border-l-[#0d9488] bg-white p-4 shadow-sm">
+        </SpotlightCard>
+        <SpotlightCard className="p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-[#0f766e]">
             Converted
           </div>
           <div className="mt-1 text-3xl font-extrabold text-[#0f766e]">
             {stats.converted}
           </div>
-        </div>
-        <div className="rounded-xl border border-slate-200 border-l-4 border-l-green-500 bg-white p-4 shadow-sm">
+        </SpotlightCard>
+        <SpotlightCard className="p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-green-500">
             Closed
           </div>
           <div className="mt-1 text-3xl font-extrabold text-green-500">
             {stats.closed}
           </div>
-        </div>
+        </SpotlightCard>
       </div>
 
       {/* Filter Tabs with Counts & Search */}
@@ -490,13 +492,13 @@ export function DemoRequestsTable() {
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => openLeadModal(row)}
-                          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                         >
                           Manage
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   );

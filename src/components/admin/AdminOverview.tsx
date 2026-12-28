@@ -83,11 +83,10 @@ export function AdminOverview() {
     queryKey: ['admin-overview'],
     queryFn: async () => {
       const headers = getAuthHeaders();
-      const [socList, logList, leadList, billingSummary, historyList, subsList] =
+      const [socList, logList, billingSummary, historyList, subsList] =
         await Promise.all([
           apiRequest<SocietyRow[]>('/societies', { headers }),
           apiRequest<AuditLogRow[]>('/audit-logs?limit=5', { headers }),
-          apiRequest<DemoRequestRow[]>('/demo-requests', { headers }),
           apiRequest<BillingSummaryKpis>('/billing/summary', { headers }).catch(
             () => null,
           ),
@@ -102,7 +101,6 @@ export function AdminOverview() {
       return {
         societies: socList,
         logs: logList,
-        leads: leadList,
         billing: billingSummary,
         subLogs: Array.isArray(historyList) ? historyList.slice(0, 5) : [],
         activeSubs: Array.isArray(subsList) ? subsList : [],
@@ -321,9 +319,9 @@ export function AdminOverview() {
                 </div>
               ))
             : HEALTH_METRICS.map((metric) => (
-                <div
+                <SpotlightCard
                   key={metric.label}
-                  className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3.5"
+                  className="px-4 py-3.5"
                 >
                   <div className="text-[0.7rem] font-bold uppercase text-slate-500">
                     {metric.label}
@@ -336,7 +334,7 @@ export function AdminOverview() {
                   <div className="mt-1 text-[0.74rem] text-slate-500">
                     {metric.sub}
                   </div>
-                </div>
+                </SpotlightCard>
               ))}
         </div>
       </div>
