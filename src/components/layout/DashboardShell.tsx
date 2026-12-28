@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/api';
 import {
   getStoredUser,
   getToken,
@@ -138,6 +140,22 @@ export function DashboardShell({
   const [profileOpen, setProfileOpen] = useState(false);
   const [themePref, setThemePref] = useState<'light' | 'dark' | 'system'>('system');
   const profileRef = useRef<HTMLDivElement>(null);
+
+  const canFetchDemoCount = isReady && user?.role === ROLES.SUPER_ADMIN;
+  const { data: demoRequests = [] } = useQuery<{ status: string }[]>({
+    queryKey: ['nav-demo-requests'],
+    enabled: canFetchDemoCount,
+    staleTime: 60_000,
+    queryFn: () => {
+      const token = getToken();
+      return apiRequest<{ status: string }[]>('/demo-requests', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }).catch(() => []);
+    },
+  });
+  const newInquiryCount = demoRequests.filter(
+    (r) => r.status === 'pending' || r.status === 'new',
+  ).length;
 
   useEffect(() => {
     const token = getToken();
@@ -510,10 +528,23 @@ export function DashboardShell({
                     className={`fi ${item.icon} w-4 shrink-0 text-center text-[0.95rem] leading-none`}
                   />
                   <span
-                    className={`truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}
+                    className={`flex-1 truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}
                   >
                     {item.label}
                   </span>
+                  {item.href === '/admin/demo-requests' &&
+                    newInquiryCount > 0 &&
+                    !sidebarCollapsed && (
+                      <span
+                        className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold leading-none ${
+                          isActive
+                            ? 'bg-white/25 text-white'
+                            : 'bg-amber-500 text-white'
+                        }`}
+                      >
+                        {newInquiryCount}
+                      </span>
+                    )}
                 </Link>
               );
             })}
