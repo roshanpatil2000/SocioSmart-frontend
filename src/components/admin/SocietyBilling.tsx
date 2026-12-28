@@ -346,8 +346,15 @@ export function SocietyBilling() {
     const headers: Record<string, string> = token
       ? { Authorization: `Bearer ${token}` }
       : {};
+    const params = new URLSearchParams(window.location.search);
+    const preferredId =
+      params.get('id') ??
+      params.get('societyId') ??
+      localStorage.getItem('sm_admin_society_id') ??
+      '';
+    const qs = preferredId ? `?societyId=${preferredId}` : '';
 
-    apiRequest<BillingSummary>('/billing/summary', { headers })
+    apiRequest<BillingSummary>(`/billing/summary${qs}`, { headers })
       .then((res) => {
         if (!active) return;
         setData(res);
