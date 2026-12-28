@@ -57,6 +57,10 @@ export function SocietyOverview() {
   const [units, setUnits] = useState<UnitItem[]>([]);
   const [residents, setResidents] = useState<ResidentItem[]>([]);
   const [assignments, setAssignments] = useState<AssignmentItem[]>([]);
+  const [societies, setSocieties] = useState<SocietySummary[]>([]);
+  const [selectedSocietyId, setSelectedSocietyId] = useState<number | null>(
+    null,
+  );
   const [notices, setNotices] = useState<NoticeItem[]>([]);
   const [complaints, setComplaints] = useState<ComplaintItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,7 +74,12 @@ export function SocietyOverview() {
       ? { Authorization: `Bearer ${token}` }
       : {};
 
-    const socQuery = user?.societyId ? `?societyId=${user.societyId}` : '';
+    const savedId =
+      !user?.societyId && typeof window !== 'undefined'
+        ? Number(localStorage.getItem('sm_admin_society_id') || 0) || null
+        : null;
+    const activeSocId = selectedSocietyId ?? user?.societyId ?? savedId;
+    const socQuery = activeSocId ? `?societyId=${activeSocId}` : '';
 
     Promise.all([
       apiRequest<SocietySummary[]>('/societies', { headers }).catch(() => []),
@@ -94,13 +103,17 @@ export function SocietyOverview() {
       .then(
         ([socList, bldgs, unitList, resList, assignList, noticeList, compList]) => {
           if (!active) return;
+          setSocieties(socList);
           const targetSoc =
-            (user?.societyId
-              ? socList.find((s) => s.id === user.societyId)
+            (activeSocId
+              ? socList.find((s) => s.id === activeSocId)
               : undefined) ??
             socList[0] ??
             null;
           setSociety(targetSoc);
+          if (targetSoc && !selectedSocietyId) {
+            setSelectedSocietyId(targetSoc.id);
+          }
           setBuildings(bldgs);
           setUnits(unitList);
           setResidents(resList);
@@ -125,7 +138,7 @@ export function SocietyOverview() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [selectedSocietyId]);
 
   const unitCounts = useMemo(() => {
     let occupied = 0;
@@ -161,6 +174,26 @@ export function SocietyOverview() {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {societies.length > 1 && (
+            <select
+              aria-label="Switch society"
+              value={selectedSocietyId ?? ''}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                if (!next) return;
+                localStorage.setItem('sm_admin_society_id', String(next));
+                setLoading(true);
+                setSelectedSocietyId(next);
+              }}
+              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-[#0f766e] focus:outline-none"
+            >
+              {societies.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.code})
+                </option>
+              ))}
+            </select>
+          )}
           <Link
             href="/society/buildings"
             className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
