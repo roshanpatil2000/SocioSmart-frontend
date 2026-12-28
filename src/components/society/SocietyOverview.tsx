@@ -53,7 +53,8 @@ interface ComplaintItem {
 }
 
 export function SocietyOverview() {
-  const { activeSocietyId, setActiveSocietyId } = useActiveSociety();
+  const { activeSocietyId, setActiveSocietyId, isSuperAdmin } =
+    useActiveSociety();
   const [society, setSociety] = useState<SocietySummary | null>(null);
   const [buildings, setBuildings] = useState<BuildingItem[]>([]);
   const [units, setUnits] = useState<UnitItem[]>([]);
@@ -176,7 +177,7 @@ export function SocietyOverview() {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {societies.length > 1 && (
+          {isSuperAdmin && societies.length > 1 && (
             <select
               aria-label="Switch society"
               value={selectedSocietyId ?? ''}
