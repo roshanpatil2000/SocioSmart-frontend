@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useActiveSociety } from '@/components/common/ActiveSocietyProvider';
 import { SkeletonPage } from '@/components/common/Loaders';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -26,8 +27,9 @@ interface SocietyProfile {
 }
 
 export function SocietyProfileView() {
+  const { activeSocietyId } = useActiveSociety();
   const { data: societies = [], isLoading, error } = useQuery<SocietyProfile[]>({
-    queryKey: ['society-profile'],
+    queryKey: ['society-profile', activeSocietyId],
     queryFn: () => {
       const token = getToken();
       return apiRequest<SocietyProfile[]>('/societies', {
@@ -40,7 +42,12 @@ export function SocietyProfileView() {
 
   const user = getStoredUser();
   const society =
-    societies.find((s) => s.id === user?.societyId) ?? societies[0] ?? null;
+    (activeSocietyId
+      ? societies.find((s) => s.id === activeSocietyId)
+      : undefined) ??
+    societies.find((s) => s.id === user?.societyId) ??
+    societies[0] ??
+    null;
 
   if (error) {
     return (

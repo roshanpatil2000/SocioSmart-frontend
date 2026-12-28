@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useActiveSociety } from '@/components/common/ActiveSocietyProvider';
 import { SkeletonPage } from '@/components/common/Loaders';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -18,11 +19,13 @@ interface UnitRow {
 }
 
 export function FloorsView() {
+  const { activeSocietyId } = useActiveSociety();
   const { data: units = [], isLoading, error } = useQuery<UnitRow[]>({
-    queryKey: ['society-floors-units'],
+    queryKey: ['society-floors-units', activeSocietyId],
     queryFn: () => {
       const token = getToken();
-      return apiRequest<UnitRow[]>('/units', {
+      const qs = activeSocietyId ? `?societyId=${activeSocietyId}` : '';
+      return apiRequest<UnitRow[]>(`/units${qs}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
     },

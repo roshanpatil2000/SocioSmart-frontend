@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "@flaticon/flaticon-uicons/css/regular/rounded.css";
 import { ThemeSync } from "@/components/common/ThemeSync";
 import { QueryProvider } from "@/components/common/QueryProvider";
+import { ActiveSocietyProvider } from "@/components/common/ActiveSocietyProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -34,7 +35,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeSync />
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          <ActiveSocietyProvider>{children}</ActiveSocietyProvider>
+        </QueryProvider>
       </body>
     </html>
   );
