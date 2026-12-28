@@ -105,15 +105,23 @@ export function BuildingsManager() {
     if (user.role === ROLES.SUPER_ADMIN) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsSuperAdmin(true);
+      const params = new URLSearchParams(window.location.search);
       const urlSocietyId =
-        new URLSearchParams(window.location.search).get('societyId') ?? '';
+        params.get('id') ??
+        params.get('societyId') ??
+        localStorage.getItem('sm_admin_society_id') ??
+        '';
 
       apiRequest<SocietyOption[]>('/societies', { headers })
         .then((list) => {
           if (!active) return;
           setSocieties(list);
           const initialId =
-            urlSocietyId || (list[0] ? String(list[0].id) : '');
+            urlSocietyId && list.some((s) => String(s.id) === urlSocietyId)
+              ? urlSocietyId
+              : list[0]
+                ? String(list[0].id)
+                : '';
           setSelectedSocietyId(initialId);
           if (initialId) {
             return apiRequest<BuildingRow[]>(
