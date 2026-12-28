@@ -20,16 +20,27 @@ interface UnitRow {
 
 export function FloorsView() {
   const { activeSocietyId } = useActiveSociety();
+  const resolvedId =
+    activeSocietyId ??
+    (typeof window !== 'undefined'
+      ? Number(
+          new URLSearchParams(window.location.search).get('id') ??
+            new URLSearchParams(window.location.search).get('societyId') ??
+            localStorage.getItem('sm_admin_society_id') ??
+            0,
+        ) || null
+      : null);
+
   const { data: units = [], isLoading, error } = useQuery<UnitRow[]>({
-    queryKey: ['society-floors-units', activeSocietyId],
-    enabled: Boolean(activeSocietyId),
+    queryKey: ['society-floors-units', resolvedId],
     queryFn: async () => {
       const token = getToken();
       const headers: Record<string, string> = token
         ? { Authorization: `Bearer ${token}` }
         : {};
+      const qs = resolvedId ? `?societyId=${resolvedId}` : '';
       const buildings = await apiRequest<{ id: number; name: string }[]>(
-        `/buildings?societyId=${activeSocietyId}`,
+        `/buildings${qs}`,
         { headers },
       );
       if (!buildings.length) return [];

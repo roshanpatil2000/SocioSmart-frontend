@@ -28,8 +28,19 @@ interface SocietyProfile {
 
 export function SocietyProfileView() {
   const { activeSocietyId } = useActiveSociety();
+  const resolvedId =
+    activeSocietyId ??
+    (typeof window !== 'undefined'
+      ? Number(
+          new URLSearchParams(window.location.search).get('id') ??
+            new URLSearchParams(window.location.search).get('societyId') ??
+            localStorage.getItem('sm_admin_society_id') ??
+            0,
+        ) || null
+      : null);
+
   const { data: societies = [], isLoading, error } = useQuery<SocietyProfile[]>({
-    queryKey: ['society-profile', activeSocietyId],
+    queryKey: ['society-profile', resolvedId],
     queryFn: () => {
       const token = getToken();
       return apiRequest<SocietyProfile[]>('/societies', {
@@ -42,8 +53,8 @@ export function SocietyProfileView() {
 
   const user = getStoredUser();
   const society =
-    (activeSocietyId
-      ? societies.find((s) => s.id === activeSocietyId)
+    (resolvedId
+      ? societies.find((s) => s.id === resolvedId)
       : undefined) ??
     societies.find((s) => s.id === user?.societyId) ??
     societies[0] ??
