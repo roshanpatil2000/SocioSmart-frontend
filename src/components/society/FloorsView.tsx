@@ -6,7 +6,7 @@ import { useActiveSociety } from '@/components/common/ActiveSocietyProvider';
 import { SkeletonPage } from '@/components/common/Loaders';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
-import { getToken } from '@/lib/auth';
+import { getStoredUser, getToken } from '@/lib/auth';
 
 interface UnitRow {
   id: number;
@@ -19,17 +19,19 @@ interface UnitRow {
 }
 
 export function FloorsView() {
-  const { activeSocietyId } = useActiveSociety();
-  const resolvedId =
-    activeSocietyId ??
-    (typeof window !== 'undefined'
-      ? Number(
-          new URLSearchParams(window.location.search).get('id') ??
-            new URLSearchParams(window.location.search).get('societyId') ??
-            localStorage.getItem('sm_admin_society_id') ??
-            0,
-        ) || null
-      : null);
+  const { activeSocietyId, isSuperAdmin } = useActiveSociety();
+  const user = getStoredUser();
+  const resolvedId = !isSuperAdmin && user?.societyId
+    ? user.societyId
+    : activeSocietyId ??
+      (typeof window !== 'undefined'
+        ? Number(
+            new URLSearchParams(window.location.search).get('id') ??
+              new URLSearchParams(window.location.search).get('societyId') ??
+              localStorage.getItem('sm_admin_society_id') ??
+              0,
+          ) || null
+        : null);
 
   const { data: units = [], isLoading, error } = useQuery<UnitRow[]>({
     queryKey: ['society-floors-units', resolvedId],

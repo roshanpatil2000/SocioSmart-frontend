@@ -27,17 +27,19 @@ interface SocietyProfile {
 }
 
 export function SocietyProfileView() {
-  const { activeSocietyId } = useActiveSociety();
-  const resolvedId =
-    activeSocietyId ??
-    (typeof window !== 'undefined'
-      ? Number(
-          new URLSearchParams(window.location.search).get('id') ??
-            new URLSearchParams(window.location.search).get('societyId') ??
-            localStorage.getItem('sm_admin_society_id') ??
-            0,
-        ) || null
-      : null);
+  const { activeSocietyId, isSuperAdmin } = useActiveSociety();
+  const user = getStoredUser();
+  const resolvedId = !isSuperAdmin && user?.societyId
+    ? user.societyId
+    : activeSocietyId ??
+      (typeof window !== 'undefined'
+        ? Number(
+            new URLSearchParams(window.location.search).get('id') ??
+              new URLSearchParams(window.location.search).get('societyId') ??
+              localStorage.getItem('sm_admin_society_id') ??
+              0,
+          ) || null
+        : null);
 
   const { data: societies = [], isLoading, error } = useQuery<SocietyProfile[]>({
     queryKey: ['society-profile', resolvedId],
@@ -51,7 +53,6 @@ export function SocietyProfileView() {
 
   if (isLoading) return <SkeletonPage />;
 
-  const user = getStoredUser();
   const society =
     (resolvedId
       ? societies.find((s) => s.id === resolvedId)
