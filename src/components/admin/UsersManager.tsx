@@ -10,6 +10,7 @@ import {
   useTableSort,
 } from '@/components/common/TableControls';
 import { Button } from '@/components/ui/button';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 
@@ -90,6 +91,7 @@ export function UsersManager() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<UserRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<UserRow | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -178,12 +180,13 @@ export function UsersManager() {
     }
   }
 
-  async function handleDelete(row: UserRow) {
-    const confirmed = window.confirm(
-      `Delete user ${row.name} (${row.email})? This action cannot be undone.`,
-    );
-    if (!confirmed) return;
+  function handleDelete(row: UserRow) {
+    setDeleteTarget(row);
+  }
 
+  async function confirmDeleteUser() {
+    if (!deleteTarget) return;
+    const row = deleteTarget;
     setSavingId(row.id);
     setError(null);
     try {
@@ -191,6 +194,7 @@ export function UsersManager() {
         method: 'DELETE',
         headers: getAuthHeaders(),
       });
+      setDeleteTarget(null);
       setRows((prev) => prev.filter((r) => r.id !== row.id));
     } catch (err) {
       setError(
@@ -699,6 +703,20 @@ export function UsersManager() {
           </div>,
           document.body,
         )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete User"
+        description={
+          deleteTarget
+            ? `Delete user ${deleteTarget.name} (${deleteTarget.email})? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete User"
+        loading={savingId === deleteTarget?.id}
+        onConfirm={() => void confirmDeleteUser()}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
