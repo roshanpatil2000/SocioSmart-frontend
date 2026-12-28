@@ -22,12 +22,29 @@ export function FloorsView() {
   const { activeSocietyId } = useActiveSociety();
   const { data: units = [], isLoading, error } = useQuery<UnitRow[]>({
     queryKey: ['society-floors-units', activeSocietyId],
-    queryFn: () => {
+    enabled: Boolean(activeSocietyId),
+    queryFn: async () => {
       const token = getToken();
-      const qs = activeSocietyId ? `?societyId=${activeSocietyId}` : '';
-      return apiRequest<UnitRow[]>(`/units${qs}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const headers: Record<string, string> = token
+        ? { Authorization: `Bearer ${token}` }
+        : {};
+      const buildings = await apiRequest<{ id: number; name: string }[]>(
+        `/buildings?societyId=${activeSocietyId}`,
+        { headers },
+      );
+      if (!buildings.length) return [];
+      const lists = await Promise.all(
+        buildings.map((b) =>
+          apiRequest<UnitRow[]>(`/units?buildingId=${b.id}`, { headers }).then(
+            (rows) =>
+              rows.map((u) => ({
+                ...u,
+                building: u.building ?? { id: b.id, name: b.name },
+              })),
+          ),
+        ),
+      );
+      return lists.flat();
     },
   });
 
