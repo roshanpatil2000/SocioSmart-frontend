@@ -352,9 +352,9 @@ export function SocietyBilling() {
       params.get('societyId') ??
       localStorage.getItem('sm_admin_society_id') ??
       '';
-    const qs = preferredId ? `?societyId=${preferredId}` : '';
+    const query = preferredId ? `?societyId=${preferredId}` : '';
 
-    apiRequest<BillingSummary>(`/billing/summary${qs}`, { headers })
+    apiRequest<BillingSummary>(`/billing/summary${query}`, { headers })
       .then((res) => {
         if (!active) return;
         setData(res);
