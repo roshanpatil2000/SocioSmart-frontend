@@ -42,26 +42,29 @@ const ActiveSocietyContext = createContext<ActiveSocietyContextValue>({
 
 export function ActiveSocietyProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [userSocietyId, setUserSocietyId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const paramId = Number(params.get('societyId') ?? params.get('id') ?? 0);
+    if (paramId > 0) return paramId;
+    const stored = Number(localStorage.getItem(STORAGE_KEY) || 0);
+    return stored > 0 ? stored : null;
+  });
+  const [userRole] = useState<string | null>(() =>
+    typeof window === 'undefined' ? null : (getStoredUser()?.role ?? null),
+  );
+  const [userSocietyId] = useState<number | null>(() =>
+    typeof window === 'undefined'
+      ? null
+      : (getStoredUser()?.societyId ?? null),
+  );
 
   useEffect(() => {
-    const user = getStoredUser();
-    setUserRole(user?.role ?? null);
-    setUserSocietyId(user?.societyId ?? null);
-
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const paramId = Number(params.get('societyId') ?? params.get('id') ?? 0);
     if (paramId > 0) {
       localStorage.setItem(STORAGE_KEY, String(paramId));
-      setSelectedId(paramId);
-      return;
-    }
-    const stored = Number(localStorage.getItem(STORAGE_KEY) || 0);
-    if (stored > 0) {
-      setSelectedId(stored);
     }
   }, []);
 
