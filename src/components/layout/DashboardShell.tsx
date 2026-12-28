@@ -475,10 +475,17 @@ export function DashboardShell({
                             : pathname === child.href ||
                               pathname.startsWith(`${child.href}/`);
 
+                          const childHref =
+                            isSuperAdmin &&
+                            activeSocietyId &&
+                            child.href.startsWith('/society')
+                              ? `${child.href}?id=${activeSocietyId}`
+                              : child.href;
+
                           return (
                             <Link
                               key={child.href}
-                              href={child.href}
+                              href={childHref}
                               onClick={() => setMobileOpen(false)}
                               className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[0.82rem] font-medium transition ${
                                 isChildActive
