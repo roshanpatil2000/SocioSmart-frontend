@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useActiveSociety } from '@/components/common/ActiveSocietyProvider';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 
@@ -52,6 +53,7 @@ interface ComplaintItem {
 }
 
 export function SocietyOverview() {
+  const { activeSocietyId, setActiveSocietyId } = useActiveSociety();
   const [society, setSociety] = useState<SocietySummary | null>(null);
   const [buildings, setBuildings] = useState<BuildingItem[]>([]);
   const [units, setUnits] = useState<UnitItem[]>([]);
@@ -78,7 +80,7 @@ export function SocietyOverview() {
       !user?.societyId && typeof window !== 'undefined'
         ? Number(localStorage.getItem('sm_admin_society_id') || 0) || null
         : null;
-    const activeSocId = selectedSocietyId ?? user?.societyId ?? savedId;
+    const activeSocId = activeSocietyId ?? selectedSocietyId ?? user?.societyId ?? savedId;
     const socQuery = activeSocId ? `?societyId=${activeSocId}` : '';
 
     Promise.all([
@@ -138,7 +140,7 @@ export function SocietyOverview() {
     return () => {
       active = false;
     };
-  }, [selectedSocietyId]);
+  }, [activeSocietyId, selectedSocietyId]);
 
   const unitCounts = useMemo(() => {
     let occupied = 0;
@@ -181,7 +183,7 @@ export function SocietyOverview() {
               onChange={(e) => {
                 const next = Number(e.target.value);
                 if (!next) return;
-                localStorage.setItem('sm_admin_society_id', String(next));
+                setActiveSocietyId(next);
                 setLoading(true);
                 setSelectedSocietyId(next);
               }}
