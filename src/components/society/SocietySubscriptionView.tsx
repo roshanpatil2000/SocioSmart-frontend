@@ -164,10 +164,10 @@ export function SocietySubscriptionView() {
                   />
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                     Current Plan
                   </div>
-                  <div className="text-xl font-extrabold text-slate-900">
+                  <div className="text-2xl font-extrabold text-slate-900">
                     {plan.name}
                   </div>
                 </div>
@@ -180,27 +180,27 @@ export function SocietySubscriptionView() {
             {/* 3 Inner Metric Tiles */}
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               <SpotlightCard className="p-4">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Current Plan
                 </div>
-                <div className="mt-1 text-sm font-extrabold text-slate-900">
+                <div className="mt-1 text-base font-extrabold text-slate-900">
                   {plan.name}
                 </div>
               </SpotlightCard>
               <SpotlightCard className="p-4">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Status
                 </div>
-                <div className="mt-1 flex items-center gap-1.5 text-sm font-extrabold capitalize text-green-600">
-                  <span className="h-2 w-2 rounded-full bg-green-500" />
+                <div className="mt-1 flex items-center gap-1.5 text-base font-extrabold capitalize text-green-600">
+                  <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
                   <span>{subscription.status}</span>
                 </div>
               </SpotlightCard>
               <SpotlightCard className="p-4">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Flat / Unit Limit
                 </div>
-                <div className="mt-1 text-sm font-extrabold text-slate-900">
+                <div className="mt-1 text-base font-extrabold text-slate-900">
                   {limitLabel}
                 </div>
               </SpotlightCard>
@@ -208,13 +208,13 @@ export function SocietySubscriptionView() {
 
             {/* Plan Description */}
             {plan.description && (
-              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
                 {plan.description}
               </div>
             )}
 
             {/* Contract Details Strip */}
-            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-600">
               <span>
                 Contract Duration:{' '}
                 <strong className="text-slate-900">{durationLabel}</strong>
@@ -241,19 +241,19 @@ export function SocietySubscriptionView() {
 
             {/* Features Grid */}
             {features.length > 0 && (
-              <div className="mt-5">
-                <div className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <div className="mt-6">
+                <div className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
                   Features Included In Your Plan:
                 </div>
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {features.map((feat) => (
                     <div
                       key={feat}
-                      className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800"
+                      className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm font-semibold text-slate-800"
                     >
                       <i
                         aria-hidden="true"
-                        className="fi fi-rr-check text-[11px] leading-none text-green-600"
+                        className="fi fi-rr-check text-xs leading-none text-green-600"
                       />
                       <span>{feat}</span>
                     </div>
@@ -265,7 +265,7 @@ export function SocietySubscriptionView() {
             </div>
 
             {/* Footer Info Notice */}
-            <div className="mt-8 flex items-start gap-2 border-t border-slate-200 pt-5 text-xs text-slate-500">
+            <div className="mt-8 flex items-start gap-2 border-t border-slate-200 pt-5 text-sm text-slate-500">
               <i
                 aria-hidden="true"
                 className="fi fi-rr-info mt-0.5 text-xs leading-none"
