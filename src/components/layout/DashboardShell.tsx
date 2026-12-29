@@ -79,6 +79,7 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
     { label: 'Notices', href: '/society/notices', icon: 'fi-rr-megaphone' },
     { label: 'Maintenance & Dues', href: '/society/dues', icon: 'fi-rr-receipt' },
     { label: 'Complaints', href: '/society/complaints', icon: 'fi-rr-exclamation' },
+    { label: 'My Subscription Plan', href: '/society/subscription', icon: 'fi-rr-credit-card' },
     { label: 'My Profile', href: '/society/my-profile', icon: 'fi-rr-user' },
   ],
   [ROLES.COMMITTEE_MEMBER]: [

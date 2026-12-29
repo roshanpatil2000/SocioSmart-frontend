@@ -280,7 +280,7 @@ export function SocietyOverview() {
             </div>
           </div>
         </div>
-        <Link href="/society/dues">
+        <Link href="/society/subscription">
           <Button
             variant="outline"
             size="sm"
