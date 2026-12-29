@@ -228,10 +228,10 @@ export function SocietyProfileView() {
         </div>
       )}
 
-      {/* 2-Column Main Grid */}
-      <div className="grid gap-5 lg:grid-cols-3">
+      {/* 2-Column Main Grid (equal width) */}
+      <div className="grid gap-5 lg:grid-cols-2">
         {/* Left: Editable Society Profile Details */}
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
+        <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <h2 className="text-sm font-bold text-slate-900">
               Society Profile Details
