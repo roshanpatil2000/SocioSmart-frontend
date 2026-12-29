@@ -13,8 +13,11 @@ import { getStoredUser, getToken } from '@/lib/auth';
 interface SocietyProfile {
   id: number;
   name: string;
+  legalName: string | null;
   code: string;
   registrationNo: string | null;
+  tagline: string | null;
+  securityPhone: string | null;
   address: string | null;
   city: string;
   state: string;
@@ -82,7 +85,10 @@ export function SocietyProfileView() {
     null;
 
   const [name, setName] = useState('');
+  const [legalName, setLegalName] = useState('');
   const [registrationNo, setRegistrationNo] = useState('');
+  const [tagline, setTagline] = useState('');
+  const [securityPhone, setSecurityPhone] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [stateVal, setStateVal] = useState('');
@@ -96,7 +102,10 @@ export function SocietyProfileView() {
   useEffect(() => {
     if (!society) return;
     setName(society.name ?? '');
+    setLegalName(society.legalName ?? '');
     setRegistrationNo(society.registrationNo ?? '');
+    setTagline(society.tagline ?? '');
+    setSecurityPhone(society.securityPhone ?? '');
     setAddress(society.address ?? '');
     setCity(society.city ?? '');
     setStateVal(society.state ?? '');
@@ -105,9 +114,24 @@ export function SocietyProfileView() {
     setEmail(society.email ?? '');
   }, [society]);
 
+  const isDirty = Boolean(
+    society &&
+      (name !== (society.name ?? '') ||
+        legalName !== (society.legalName ?? '') ||
+        registrationNo !== (society.registrationNo ?? '') ||
+        tagline !== (society.tagline ?? '') ||
+        securityPhone !== (society.securityPhone ?? '') ||
+        address !== (society.address ?? '') ||
+        city !== (society.city ?? '') ||
+        stateVal !== (society.state ?? '') ||
+        pincode !== (society.pincode ?? '') ||
+        contactNumber !== (society.contactNumber ?? '') ||
+        email !== (society.email ?? '')),
+  );
+
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!society) return;
+    if (!society || !isDirty) return;
     setSaving(true);
     setFlash(null);
     setSaveError(null);
@@ -118,7 +142,10 @@ export function SocietyProfileView() {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: JSON.stringify({
           name: name.trim(),
+          legalName: legalName.trim() || null,
           registrationNo: registrationNo.trim() || null,
+          tagline: tagline.trim() || null,
+          securityPhone: securityPhone.trim() || null,
           address: address.trim() || null,
           city: city.trim(),
           state: stateVal.trim(),
@@ -257,14 +284,41 @@ export function SocietyProfileView() {
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Registration / Reference No
+                Legal Name (For Invoices &amp; Formal Notices)
               </label>
               <input
                 type="text"
-                value={registrationNo}
-                onChange={(e) => setRegistrationNo(e.target.value)}
+                value={legalName}
+                onChange={(e) => setLegalName(e.target.value)}
+                placeholder="e.g. Shree Radhe Residency Co-operative Housing Society Ltd."
                 className={INPUT_CLASS}
               />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Registration / Reference No
+                </label>
+                <input
+                  type="text"
+                  value={registrationNo}
+                  onChange={(e) => setRegistrationNo(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Tagline / Motto
+                </label>
+                <input
+                  type="text"
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value)}
+                  placeholder="e.g. Exclusive Smart Living with Serenity & Security"
+                  className={INPUT_CLASS}
+                />
+              </div>
             </div>
 
             <div>
@@ -342,9 +396,23 @@ export function SocietyProfileView() {
               </div>
             </div>
 
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Main Gate Security Intercom / Mobile
+              </label>
+              <input
+                type="tel"
+                value={securityPhone}
+                onChange={(e) => setSecurityPhone(e.target.value)}
+                placeholder="e.g. +91 98200 11111"
+                className={INPUT_CLASS}
+              />
+            </div>
+
             <div className="flex justify-end pt-2">
               <Button
                 type="submit"
+                disabled={!isDirty}
                 loading={saving}
                 leftIcon={
                   <i
@@ -382,8 +450,8 @@ export function SocietyProfileView() {
                 value={`${symbol} (INR)`}
               />
               <IdentifierRow
-                label="Office Phone:"
-                value={society.contactNumber ?? '—'}
+                label="Security Desk:"
+                value={society.securityPhone ?? '—'}
               />
             </dl>
           </div>
