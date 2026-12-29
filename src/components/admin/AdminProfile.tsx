@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiError, apiRequest } from '@/lib/api';
-import { getToken, logout, type UserProfile } from '@/lib/auth';
+import { getStoredUser, getToken, logout, type UserProfile } from '@/lib/auth';
 
 export function AdminProfile() {
   const router = useRouter();
@@ -140,15 +140,21 @@ export function AdminProfile() {
     }
   }
 
+  const currentUser = getStoredUser();
+  const isSuperAdmin = currentUser?.role === 'super_admin';
+  const roleLabel = currentUser?.role
+    ? currentUser.role.replace(/_/g, ' ')
+    : 'Account';
+
   return (
     <div className="space-y-5">
       <div>
         <div className="mb-1.5 flex items-center gap-2">
           <span className="rounded-md border border-transparent bg-[#0f766e]/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#0f766e]">
-            Super Admin
+            {roleLabel}
           </span>
           <span className="text-xs font-semibold text-slate-500">
-            Platform Owner Account
+            {isSuperAdmin ? 'Platform Owner Account' : (currentUser?.societyName ?? 'Society Account')}
           </span>
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">

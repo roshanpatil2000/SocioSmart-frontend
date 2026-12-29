@@ -1,11 +1,7 @@
-import { ComingSoon } from '@/components/common/ComingSoon';
+import { FloorsView } from '@/components/society/FloorsView';
+
 export const instant = false;
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Floors — Coming Soon"
-      backHref="/society"
-      backLabel="Back to Dashboard"
-    />
-  );
+
+export default function SocietyFloorsPage() {
+  return <FloorsView />;
 }

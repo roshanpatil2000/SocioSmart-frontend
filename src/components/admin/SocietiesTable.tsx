@@ -12,6 +12,7 @@ import {
 } from '@/components/common/TableControls';
 import { Button } from '@/components/ui/button';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { useActiveSociety } from '@/components/common/ActiveSocietyProvider';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/auth';
 import {
@@ -84,6 +85,7 @@ function getAuthHeaders(): Record<string, string> {
 }
 
 export function SocietiesTable() {
+  const { setActiveSocietyId } = useActiveSociety();
   const [rows, setRows] = useState<SocietyRow[]>([]);
   const [plans, setPlans] = useState<PlanOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -586,7 +588,8 @@ export function SocietiesTable() {
                     <td className="whitespace-nowrap px-4 py-3 text-right">
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <Link
-                          href="/society"
+                          href={`/society?id=${row.id}`}
+                          onClick={() => setActiveSocietyId(row.id)}
                           title="Open Society Portal"
                           className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#0f766e] px-3 text-xs font-semibold text-white transition hover:bg-[#0d655f]"
                         >

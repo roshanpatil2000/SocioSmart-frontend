@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import { useActiveSociety } from '@/components/common/ActiveSocietyProvider';
 import { apiRequest } from '@/lib/api';
 import {
   getStoredUser,
@@ -140,6 +141,8 @@ export function DashboardShell({
   const [profileOpen, setProfileOpen] = useState(false);
   const [themePref, setThemePref] = useState<'light' | 'dark' | 'system'>('system');
   const profileRef = useRef<HTMLDivElement>(null);
+
+  const { societies, activeSocietyId, setActiveSocietyId } = useActiveSociety();
 
   const canFetchDemoCount = isReady && user?.role === ROLES.SUPER_ADMIN;
   const { data: demoRequests = [] } = useQuery<{ status: string }[]>({
@@ -472,10 +475,17 @@ export function DashboardShell({
                             : pathname === child.href ||
                               pathname.startsWith(`${child.href}/`);
 
+                          const childHref =
+                            isSuperAdmin &&
+                            activeSocietyId &&
+                            child.href.startsWith('/society')
+                              ? `${child.href}?id=${activeSocietyId}`
+                              : child.href;
+
                           return (
                             <Link
                               key={child.href}
-                              href={child.href}
+                              href={childHref}
                               onClick={() => setMobileOpen(false)}
                               className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[0.82rem] font-medium transition ${
                                 isChildActive
@@ -637,6 +647,26 @@ export function DashboardShell({
                 </div>
               </div>
             </div>
+
+            {isSuperAdmin &&
+              pathname.startsWith('/society') &&
+              societies.length > 1 && (
+                <select
+                  aria-label="Switch active society"
+                  value={activeSocietyId ?? ''}
+                  onChange={(e) => {
+                    const next = Number(e.target.value);
+                    if (next > 0) setActiveSocietyId(next);
+                  }}
+                  className="hidden rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#0f766e] focus:outline-none sm:block"
+                >
+                  {societies.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.code})
+                    </option>
+                  ))}
+                </select>
+              )}
           </div>
 
           <div className="flex items-center gap-2">

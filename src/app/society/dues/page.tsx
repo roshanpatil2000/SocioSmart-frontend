@@ -1,11 +1,7 @@
-import { ComingSoon } from '@/components/common/ComingSoon';
+import { SocietyBilling } from '@/components/admin/SocietyBilling';
+
 export const instant = false;
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Maintenance & Dues — Coming Soon"
-      backHref="/society"
-      backLabel="Back to Dashboard"
-    />
-  );
+
+export default function SocietyDuesPage() {
+  return <SocietyBilling />;
 }

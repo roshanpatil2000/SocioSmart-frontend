@@ -1,11 +1,7 @@
-import { ComingSoon } from '@/components/common/ComingSoon';
+import { AdminProfile } from '@/components/admin/AdminProfile';
+
 export const instant = false;
-export default function Page() {
-  return (
-    <ComingSoon
-      title="My Profile — Coming Soon"
-      backHref="/society"
-      backLabel="Back to Dashboard"
-    />
-  );
+
+export default function SocietyMyProfilePage() {
+  return <AdminProfile />;
 }

@@ -1,11 +1,7 @@
-import { ComingSoon } from '@/components/common/ComingSoon';
+import { SocietyProfileView } from '@/components/society/SocietyProfileView';
+
 export const instant = false;
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Society Profile — Coming Soon"
-      backHref="/society"
-      backLabel="Back to Dashboard"
-    />
-  );
+
+export default function SocietyProfilePage() {
+  return <SocietyProfileView />;
 }

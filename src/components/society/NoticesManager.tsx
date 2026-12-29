@@ -148,7 +148,18 @@ export function NoticesManager() {
         .then(async (socList) => {
           if (!active) return;
           setSocieties(socList);
-          const firstSocId = socList[0] ? String(socList[0].id) : '';
+          const params = new URLSearchParams(window.location.search);
+          const preferredId =
+            params.get('id') ??
+            params.get('societyId') ??
+            localStorage.getItem('sm_admin_society_id') ??
+            '';
+          const firstSocId =
+            preferredId && socList.some((s) => String(s.id) === preferredId)
+              ? preferredId
+              : socList[0]
+                ? String(socList[0].id)
+                : '';
           setSelectedSocietyId(firstSocId);
           if (!firstSocId) {
             setLoading(false);
