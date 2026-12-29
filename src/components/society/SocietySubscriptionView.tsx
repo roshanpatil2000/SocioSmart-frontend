@@ -152,7 +152,7 @@ export function SocietySubscriptionView() {
         </div>
       ) : (
         <div className="mx-auto max-w-4xl">
-          <div className="flex min-h-[calc(100vh-12rem)] flex-col justify-between rounded-xl border border-slate-200 border-t-2 border-t-[#0d9488] bg-white p-6 shadow-sm">
+          <div className="flex flex-col rounded-xl border border-slate-200 border-t-2 border-t-[#0d9488] bg-white p-8 shadow-sm">
             <div>
             {/* Header row */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5">
@@ -265,7 +265,7 @@ export function SocietySubscriptionView() {
             </div>
 
             {/* Footer Info Notice */}
-            <div className="mt-5 flex items-start gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500">
+            <div className="mt-8 flex items-start gap-2 border-t border-slate-200 pt-5 text-xs text-slate-500">
               <i
                 aria-hidden="true"
                 className="fi fi-rr-info mt-0.5 text-xs leading-none"
