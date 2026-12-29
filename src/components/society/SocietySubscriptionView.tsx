@@ -151,8 +151,9 @@ export function SocietySubscriptionView() {
           No active subscription plan found for this society.
         </div>
       ) : (
-        <div className="w-full">
-          <div className="rounded-xl border border-slate-200 border-t-2 border-t-[#0d9488] bg-white p-6 shadow-sm">
+        <div className="mx-auto max-w-4xl">
+          <div className="flex min-h-[calc(100vh-12rem)] flex-col justify-between rounded-xl border border-slate-200 border-t-2 border-t-[#0d9488] bg-white p-6 shadow-sm">
+            <div>
             {/* Header row */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5">
               <div className="flex items-center gap-3.5">
@@ -260,6 +261,8 @@ export function SocietySubscriptionView() {
                 </div>
               </div>
             )}
+
+            </div>
 
             {/* Footer Info Notice */}
             <div className="mt-5 flex items-start gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500">
