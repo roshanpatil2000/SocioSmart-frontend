@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useActiveSociety } from '@/components/common/ActiveSocietyProvider';
 import { SkeletonPage } from '@/components/common/Loaders';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 
@@ -150,7 +151,7 @@ export function SocietySubscriptionView() {
           No active subscription plan found for this society.
         </div>
       ) : (
-        <div className="mx-auto max-w-4xl">
+        <div className="w-full">
           <div className="rounded-xl border border-slate-200 border-t-2 border-t-[#0d9488] bg-white p-6 shadow-sm">
             {/* Header row */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5">
@@ -177,15 +178,15 @@ export function SocietySubscriptionView() {
 
             {/* 3 Inner Metric Tiles */}
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <SpotlightCard className="p-4">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Current Plan
                 </div>
                 <div className="mt-1 text-sm font-extrabold text-slate-900">
                   {plan.name}
                 </div>
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              </SpotlightCard>
+              <SpotlightCard className="p-4">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Status
                 </div>
@@ -193,15 +194,15 @@ export function SocietySubscriptionView() {
                   <span className="h-2 w-2 rounded-full bg-green-500" />
                   <span>{subscription.status}</span>
                 </div>
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              </SpotlightCard>
+              <SpotlightCard className="p-4">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Flat / Unit Limit
                 </div>
                 <div className="mt-1 text-sm font-extrabold text-slate-900">
                   {limitLabel}
                 </div>
-              </div>
+              </SpotlightCard>
             </div>
 
             {/* Plan Description */}
