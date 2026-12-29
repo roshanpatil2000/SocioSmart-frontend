@@ -3,7 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useActiveSociety } from '@/components/common/ActiveSocietyProvider';
 import { SkeletonPage } from '@/components/common/Loaders';
-import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 
@@ -67,10 +66,25 @@ export function SocietySubscriptionView() {
 
   const { data: subs = [], isLoading, error } = useQuery<SubscriptionRow[]>({
     queryKey: ['society-subscription', resolvedId],
-    queryFn: () => {
+    queryFn: async () => {
       const token = getToken();
-      return apiRequest<SubscriptionRow[]>('/subscription-plans/societies', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      const headers: Record<string, string> = token
+        ? { Authorization: `Bearer ${token}` }
+        : {};
+      const [subRows, plans] = await Promise.all([
+        apiRequest<SubscriptionRow[]>('/subscription-plans/societies', {
+          headers,
+        }),
+        apiRequest<PlanDetails[]>('/subscription-plans', { headers }).catch(
+          () => [],
+        ),
+      ]);
+      const planMap = new Map(plans.map((p) => [p.id, p]));
+      return subRows.map((s) => {
+        const fullPlan = s.plan?.id ? planMap.get(s.plan.id) : undefined;
+        return fullPlan
+          ? { ...s, plan: { ...fullPlan, ...s.plan } }
+          : s;
       });
     },
   });
@@ -136,8 +150,8 @@ export function SocietySubscriptionView() {
           No active subscription plan found for this society.
         </div>
       ) : (
-        <div className="mx-auto max-w-3xl">
-          <SpotlightCard className="border-t-2 border-t-[#0d9488] p-6">
+        <div className="mx-auto max-w-4xl">
+          <div className="rounded-xl border border-slate-200 border-t-2 border-t-[#0d9488] bg-white p-6 shadow-sm">
             {/* Header row */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5">
               <div className="flex items-center gap-3.5">
@@ -257,7 +271,7 @@ export function SocietySubscriptionView() {
                 managed by the Master Administrator. Society Admin is view-only.
               </span>
             </div>
-          </SpotlightCard>
+          </div>
         </div>
       )}
     </div>
