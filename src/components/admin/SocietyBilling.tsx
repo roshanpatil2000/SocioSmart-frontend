@@ -10,7 +10,8 @@ import {
 import { SkeletonPage } from '@/components/common/Loaders';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
-import { getToken } from '@/lib/auth';
+import { getStoredUser, getToken } from '@/lib/auth';
+import { ROLES } from '@/lib/constants';
 
 interface SocietyOption {
   id: number;
@@ -346,12 +347,17 @@ export function SocietyBilling() {
     const headers: Record<string, string> = token
       ? { Authorization: `Bearer ${token}` }
       : {};
+    const user = getStoredUser();
+    const isSuper = user?.role === ROLES.SUPER_ADMIN;
     const params = new URLSearchParams(window.location.search);
-    const preferredId =
-      params.get('id') ??
-      params.get('societyId') ??
-      localStorage.getItem('sm_admin_society_id') ??
-      '';
+    const preferredId = isSuper
+      ? (params.get('id') ??
+        params.get('societyId') ??
+        localStorage.getItem('sm_admin_society_id') ??
+        '')
+      : user?.societyId
+        ? String(user.societyId)
+        : '';
     const query = preferredId ? `?societyId=${preferredId}` : '';
 
     apiRequest<BillingSummary>(`/billing/summary${query}`, { headers })
@@ -616,7 +622,8 @@ export function SocietyBilling() {
         </div>
       )}
 
-      {/* SELECT SOCIETY Card (PHP screenshot parity) */}
+      {/* SELECT SOCIETY Card — Super Admin only */}
+      {getStoredUser()?.role === ROLES.SUPER_ADMIN && (
       <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
         <div className="w-full max-w-md">
           <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -653,6 +660,7 @@ export function SocietyBilling() {
           </div>
         )}
       </div>
+      )}
 
       {/* 4 KPI Cards (PHP screenshot parity) */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -1690,7 +1698,43 @@ export function SocietyBilling() {
                   ))}
                 </div>
               )}
-              <div className="mt-5 flex justify-end">
+              <div className="mt-5 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const token = getToken();
+                      const base =
+                        process.env.NEXT_PUBLIC_API_URL ??
+                        'http://localhost:4000/api/v1';
+                      const res = await fetch(
+                        `${base}/billing/bills/${viewBill.id}/print`,
+                        {
+                          headers: token
+                            ? { Authorization: `Bearer ${token}` }
+                            : {},
+                        },
+                      );
+                      if (!res.ok) throw new Error('Failed to generate bill.');
+                      const html = await res.text();
+                      const win = window.open('', '_blank');
+                      if (win) {
+                        win.document.open();
+                        win.document.write(html);
+                        win.document.close();
+                      }
+                    } catch {
+                      window.print();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <i
+                    aria-hidden="true"
+                    className="fi fi-rr-print text-xs leading-none"
+                  />
+                  <span>Print Bill</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setViewBill(null)}

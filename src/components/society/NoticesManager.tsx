@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import {
   FILTER_SELECT_CLASS,
   PaginationBar,
@@ -9,6 +10,8 @@ import {
   TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
+import { Button } from '@/components/ui/button';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 import { ROLES } from '@/lib/constants';
@@ -36,6 +39,10 @@ interface NoticeRow {
   isPinned: boolean;
   publishedAt: string;
   expiresAt: string | null;
+  category?: string | null;
+  publishStatus?: string | null;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
   building?: { id: number; name: string } | null;
   author?: { id: number; name: string; role: { displayName: string } } | null;
 }
@@ -60,6 +67,7 @@ export function NoticesManager() {
   const [selectedSocietyId, setSelectedSocietyId] = useState('');
   const [buildings, setBuildings] = useState<BuildingOption[]>([]);
   const [filterPriority, setFilterPriority] = useState('');
+  const [filterCategory, setFilterCategory] = useState('');
   const [search, setSearch] = useState('');
   const [rows, setRows] = useState<NoticeRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,24 +80,57 @@ export function NoticesManager() {
   const [content, setContent] = useState('');
   const [buildingId, setBuildingId] = useState('');
   const [priority, setPriority] = useState<NoticePriority>('normal');
+  const [category, setCategory] = useState('General');
+  const [publishStatus, setPublishStatus] = useState<'published' | 'draft'>('published');
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
   const [isPinned, setIsPinned] = useState(false);
   const [expiresAt, setExpiresAt] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [viewTarget, setViewTarget] = useState<NoticeRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<NoticeRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const urgentCount = useMemo(
+    () => rows.filter((r) => r.priority === 'urgent' || r.priority === 'high').length,
+    [rows],
+  );
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
       if (filterPriority && r.priority !== filterPriority) return false;
+      if (filterCategory && (r.category || 'General') !== filterCategory) return false;
       if (!q) return true;
-      return (
+      async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await apiRequest(`/notices/${deleteTarget.id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      });
+      setRows((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Failed to delete notice.',
+      );
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
         r.title.toLowerCase().includes(q) ||
         r.content.toLowerCase().includes(q) ||
         (r.building?.name ?? 'all blocks').toLowerCase().includes(q) ||
         (r.author?.name ?? '').toLowerCase().includes(q)
       );
     });
-  }, [rows, filterPriority, search]);
+  }, [rows, filterPriority, filterCategory, search]);
 
   const table = useTableSort(
     filteredRows,
@@ -205,7 +246,28 @@ export function NoticesManager() {
         });
     }
 
-    return () => {
+    async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await apiRequest(`/notices/${deleteTarget.id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      });
+      setRows((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Failed to delete notice.',
+      );
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return () => {
       active = false;
     };
   }, []);
@@ -272,8 +334,9 @@ export function NoticesManager() {
     setContent(row.content);
     setBuildingId(row.buildingId ? String(row.buildingId) : '');
     setPriority(row.priority);
-    setIsPinned(row.isPinned);
-    setExpiresAt(row.expiresAt ? row.expiresAt.slice(0, 10) : '');
+    setCategory(row.category || 'General');
+    setPublishStatus((row.publishStatus === 'draft' ? 'draft' : 'published'));
+    setAttachmentFile(null);
     setModalOpen(true);
   }
 
@@ -288,13 +351,31 @@ export function NoticesManager() {
 
     setSubmitting(true);
     try {
+      let attachmentUrl: string | undefined;
+      let attachmentName: string | undefined;
+      if (attachmentFile) {
+        if (attachmentFile.size > 5 * 1024 * 1024) {
+          setFormError('Attachment must be 5MB or smaller.');
+          setSubmitting(false);
+          return;
+        }
+        attachmentName = attachmentFile.name;
+        attachmentUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error('Failed to read attachment file.'));
+          reader.readAsDataURL(attachmentFile);
+        });
+      }
+
       const payload: Record<string, unknown> = {
         title: title.trim(),
         content: content.trim(),
         buildingId: buildingId ? Number(buildingId) : null,
         priority,
-        isPinned,
-        expiresAt: expiresAt ? new Date(`${expiresAt}T23:59:59.000Z`).toISOString() : null,
+        category,
+        publishStatus,
+        ...(attachmentUrl ? { attachmentUrl, attachmentName } : {}),
       };
 
       if (editingRow) {
@@ -328,6 +409,27 @@ export function NoticesManager() {
     }
   }
 
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await apiRequest(`/notices/${deleteTarget.id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      });
+      setRows((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Failed to delete notice.',
+      );
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -349,6 +451,60 @@ export function NoticesManager() {
         </button>
       </div>
 
+      {/* 3 KPI Tiles */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <SpotlightCard className="flex items-start justify-between p-5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              Total Notices
+            </p>
+            <p className="mt-1.5 text-2xl font-extrabold text-slate-900">
+              {rows.length}
+            </p>
+            <p className="mt-1 text-xs font-medium text-[#14b8a6]">
+              All society records
+            </p>
+          </div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#14b8a6]">
+            <i aria-hidden="true" className="fi fi-rr-comment-alt text-sm leading-none" />
+          </div>
+        </SpotlightCard>
+
+        <SpotlightCard className="flex items-start justify-between p-5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              Active Published
+            </p>
+            <p className="mt-1.5 text-2xl font-extrabold text-emerald-500">
+              {rows.length}
+            </p>
+            <p className="mt-1 text-xs font-medium text-emerald-500">
+              Visible to residents
+            </p>
+          </div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-emerald-500">
+            <i aria-hidden="true" className="fi fi-rr-check text-sm leading-none" />
+          </div>
+        </SpotlightCard>
+
+        <SpotlightCard className="flex items-start justify-between p-5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              Urgent Alerts
+            </p>
+            <p className="mt-1.5 text-2xl font-extrabold text-red-500">
+              {urgentCount}
+            </p>
+            <p className="mt-1 text-xs font-medium text-red-500">
+              High priority notices
+            </p>
+          </div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-amber-500">
+            <i aria-hidden="true" className="fi fi-rr-exclamation text-sm leading-none" />
+          </div>
+        </SpotlightCard>
+      </div>
+
       {/* Filters */}
       <TableFilterBar
         searchLabel="Search Notice"
@@ -358,10 +514,11 @@ export function NoticesManager() {
           table.setPage(1);
         }}
         searchPlaceholder="Search title, content, author..."
-        hasFilters={Boolean(search.trim() || filterPriority)}
+        hasFilters={Boolean(search.trim() || filterPriority || filterCategory)}
         onReset={() => {
           setSearch('');
           setFilterPriority('');
+          setFilterCategory('');
           table.setPage(1);
         }}
         fields={[
@@ -389,6 +546,27 @@ export function NoticesManager() {
                 },
               ]
             : []),
+          {
+            label: 'Category',
+            control: (
+              <select
+                value={filterCategory}
+                onChange={(e) => {
+                  setFilterCategory(e.target.value);
+                  table.setPage(1);
+                }}
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="">All Categories</option>
+                <option value="General">General</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Security">Security</option>
+                <option value="Meeting / AGM">Meeting / AGM</option>
+                <option value="Festival & Event">Festival &amp; Event</option>
+                <option value="Emergency">Emergency</option>
+              </select>
+            ),
+          },
           {
             label: 'Priority',
             control: (
@@ -424,11 +602,12 @@ export function NoticesManager() {
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
             <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
               <tr>
-                <SortableHeader label="Notice" sortKey="title" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Scope" sortKey="scope" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Notice Details" sortKey="title" sort={table.sort} onToggle={table.toggleSort} />
+                <th className="px-4 py-3">Category</th>
                 <SortableHeader label="Priority" sortKey="priority" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Pinned" sortKey="isPinned" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Published" sortKey="publishedAt" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Audience" sortKey="scope" sort={table.sort} onToggle={table.toggleSort} />
+                <th className="px-4 py-3">Status</th>
+                <SortableHeader label="Published Date" sortKey="publishedAt" sort={table.sort} onToggle={table.toggleSort} />
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -436,7 +615,7 @@ export function NoticesManager() {
               {loading ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={5}
                     className="px-4 py-10 text-center text-slate-500"
                   >
                     Loading notices…
@@ -445,7 +624,7 @@ export function NoticesManager() {
               ) : table.paginatedRows.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={5}
                     className="px-4 py-10 text-center text-slate-500"
                   >
                     No notices found.
@@ -462,8 +641,10 @@ export function NoticesManager() {
                         {row.content}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {row.building ? row.building.name : 'All Blocks'}
+                    <td className="px-4 py-3">
+                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                        {row.category || 'General'}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       <select
@@ -483,23 +664,19 @@ export function NoticesManager() {
                         ))}
                       </select>
                     </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {row.building ? row.building.name : 'All'}
+                    </td>
                     <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        disabled={savingId === row.id}
-                        onClick={() =>
-                          void handleQuickUpdate(row.id, {
-                            isPinned: !row.isPinned,
-                          })
+                      <span
+                        className={
+                          row.publishStatus === 'draft'
+                            ? 'rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700'
+                            : 'rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700'
                         }
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-                          row.isPinned
-                            ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                        }`}
                       >
-                        {row.isPinned ? 'Pinned' : 'No'}
-                      </button>
+                        {row.publishStatus === 'draft' ? 'Draft' : 'Published'}
+                      </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
                       <div>
@@ -510,25 +687,33 @@ export function NoticesManager() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          aria-label={`View ${row.title}`}
+                          onClick={() => setViewTarget(row)}
+                        >
+                          <i className="fi fi-rr-eye text-xs leading-none" />
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          aria-label={`Edit ${row.title}`}
                           disabled={savingId === row.id}
                           onClick={() => openEditModal(row)}
-                          className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-blue-600 transition hover:bg-blue-50 disabled:opacity-50"
                         >
                           <i className="fi fi-rr-edit text-xs leading-none" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <Button
+                          variant="danger"
+                          size="icon"
+                          aria-label={`Delete ${row.title}`}
                           disabled={savingId === row.id}
-                          onClick={() => void handleDelete(row)}
-                          className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                          onClick={() => setDeleteTarget(row)}
                         >
                           <i className="fi fi-rr-trash text-xs leading-none" />
-                          Delete
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -546,6 +731,114 @@ export function NoticesManager() {
           onPageSizeChange={table.setPageSize}
         />
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Notice"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.title}"? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
+
+      {viewTarget &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+            onClick={() => setViewTarget(null)}
+          >
+            <div
+              className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setViewTarget(null)}
+                aria-label="Close modal"
+                className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+              >
+                <i className="fi fi-rr-cross-small text-base leading-none" />
+              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${PRIORITY_BADGE[viewTarget.priority]}`}
+                >
+                  {viewTarget.priority}
+                </span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                  {viewTarget.building ? viewTarget.building.name : 'All Blocks'}
+                </span>
+              </div>
+              <h2 className="mt-2 text-xl font-bold text-slate-900">
+                {viewTarget.title}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Published {new Date(viewTarget.publishedAt).toLocaleDateString()}
+                {viewTarget.author ? ` by ${viewTarget.author.name}` : ''}
+              </p>
+              <div className="mt-4 whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+                {viewTarget.content}
+              </div>
+              {viewTarget.attachmentUrl && viewTarget.attachmentUrl.trim() && (
+                <div className="mt-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
+                    <div className="flex items-center gap-2 truncate text-slate-700">
+                      <i
+                        aria-hidden="true"
+                        className="fi fi-rr-clip text-xs leading-none text-[#14b8a6]"
+                      />
+                      <span className="truncate font-semibold">
+                        {viewTarget.attachmentName || 'Attachment'}
+                      </span>
+                    </div>
+                    <a
+                      href={viewTarget.attachmentUrl}
+                      download={viewTarget.attachmentName || true}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 font-semibold text-[#14b8a6] hover:underline"
+                    >
+                      Download
+                    </a>
+                  </div>
+                  {(viewTarget.attachmentUrl.startsWith('data:image/') ||
+                    /\.(png|jpe?g|webp|gif)$/i.test(
+                      viewTarget.attachmentName || viewTarget.attachmentUrl,
+                    )) && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={viewTarget.attachmentUrl}
+                      alt={viewTarget.attachmentName || 'Notice attachment'}
+                      className="max-h-64 w-full rounded-lg border border-slate-200 bg-slate-50 object-contain"
+                    />
+                  )}
+                  {(viewTarget.attachmentUrl.startsWith('data:application/pdf') ||
+                    /\.pdf$/i.test(
+                      viewTarget.attachmentName || viewTarget.attachmentUrl,
+                    )) && (
+                    <iframe
+                      src={viewTarget.attachmentUrl}
+                      title={viewTarget.attachmentName || 'PDF Preview'}
+                      className="h-64 w-full rounded-lg border border-slate-200 bg-white"
+                    />
+                  )}
+                </div>
+              )}
+              <div className="mt-5 flex justify-end">
+                <Button variant="secondary" onClick={() => setViewTarget(null)}>
+                  Close
+                </Button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {/* Create / Edit Modal */}
       {modalOpen &&
@@ -576,7 +869,7 @@ export function NoticesManager() {
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Title
+                    Notice Title *
                   </label>
                   <input
                     type="text"
@@ -584,21 +877,7 @@ export function NoticesManager() {
                     maxLength={180}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Water Tank Cleaning Schedule"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Content
-                  </label>
-                  <textarea
-                    required
-                    rows={4}
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    placeholder="Write the announcement details..."
+                    placeholder="e.g. Scheduled Water Tank Cleaning & Supply Halt"
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20"
                   />
                 </div>
@@ -606,25 +885,25 @@ export function NoticesManager() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      Target Block
+                      Category *
                     </label>
                     <select
-                      value={buildingId}
-                      onChange={(e) => setBuildingId(e.target.value)}
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
                     >
-                      <option value="">All Blocks (Society-wide)</option>
-                      {buildings.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                        </option>
-                      ))}
+                      <option value="General">General</option>
+                      <option value="Maintenance">Maintenance</option>
+                      <option value="Security">Security</option>
+                      <option value="Meeting / AGM">Meeting / AGM</option>
+                      <option value="Festival & Event">Festival &amp; Event</option>
+                      <option value="Emergency">Emergency</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      Priority
+                      Priority Level *
                     </label>
                     <select
                       value={priority}
@@ -645,25 +924,69 @@ export function NoticesManager() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      Expires On (optional)
+                      Target Audience
                     </label>
-                    <input
-                      type="date"
-                      value={expiresAt}
-                      onChange={(e) => setExpiresAt(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
-                    />
+                    <select
+                      value={buildingId}
+                      onChange={(e) => setBuildingId(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                    >
+                      <option value="">All Society Residents</option>
+                      {buildings.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
-                  <label className="flex items-center gap-2 self-end pb-2 text-sm text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={isPinned}
-                      onChange={(e) => setIsPinned(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-[#0f766e] focus:ring-[#0f766e]"
-                    />
-                    Pin to top
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Publish Status
+                    </label>
+                    <select
+                      value={publishStatus}
+                      onChange={(e) =>
+                        setPublishStatus(e.target.value as 'published' | 'draft')
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none"
+                    >
+                      <option value="published">Publish Immediately</option>
+                      <option value="draft">Save as Draft</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Notice Message / Content *
                   </label>
+                  <textarea
+                    required
+                    rows={4}
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    placeholder="Enter complete notice details, agenda, timing, and resident instructions..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Attach PDF / Document (Optional)
+                  </label>
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                    onChange={(e) =>
+                      setAttachmentFile(e.target.files?.[0] ?? null)
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 file:mr-3 file:rounded file:border-0 file:bg-slate-100 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-slate-800 hover:file:bg-slate-200"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Supported: PDF, Word, JPG, PNG (Max 5MB)
+                    {attachmentFile ? ` • Selected: ${attachmentFile.name}` : ''}
+                  </p>
                 </div>
 
                 <div className="flex items-center justify-end gap-2 pt-2">

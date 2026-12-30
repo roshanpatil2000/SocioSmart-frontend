@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useActiveSociety } from '@/components/common/ActiveSocietyProvider';
+import { NotificationsBell } from './NotificationsBell';
 import { apiRequest } from '@/lib/api';
 import {
   getStoredUser,
@@ -79,6 +80,8 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
     { label: 'Notices', href: '/society/notices', icon: 'fi-rr-megaphone' },
     { label: 'Maintenance & Dues', href: '/society/dues', icon: 'fi-rr-receipt' },
     { label: 'Complaints', href: '/society/complaints', icon: 'fi-rr-exclamation' },
+    { label: 'My Subscription Plan', href: '/society/subscription', icon: 'fi-rr-credit-card' },
+    { label: 'Notifications', href: '/society/notifications', icon: 'fi-rr-bell' },
     { label: 'My Profile', href: '/society/my-profile', icon: 'fi-rr-user' },
   ],
   [ROLES.COMMITTEE_MEMBER]: [
@@ -697,16 +700,7 @@ export function DashboardShell({
             </button>
 
             {/* Notification Bell */}
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-            >
-              <i
-                aria-hidden="true"
-                className="fi fi-rr-bell text-[0.95rem] leading-none"
-              />
-            </button>
+            <NotificationsBell />
 
             {/* User Profile Dropdown */}
             <div className="relative" ref={profileRef}>

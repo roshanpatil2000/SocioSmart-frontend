@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import {
   FILTER_SELECT_CLASS,
   PaginationBar,
@@ -9,6 +10,7 @@ import {
   TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
+import { Button } from '@/components/ui/button';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 import { ROLES } from '@/lib/constants';
@@ -50,6 +52,16 @@ interface ResidentRow {
   occupancyType: OccupancyType;
   isPrimary: boolean;
   status: ResidentStatus;
+  emergencyContactName?: string | null;
+  emergencyContactPhone?: string | null;
+  familyCount?: number;
+  vehicleCount?: number;
+  ownerName?: string | null;
+  ownerPhone?: string | null;
+  tenantName?: string | null;
+  tenantPhone?: string | null;
+  tenantEmail?: string | null;
+  moveInDate?: string | null;
   user: {
     id: number;
     name: string;
@@ -105,18 +117,146 @@ export function ResidentsManager() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'all' | OccupancyType>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | ResidentStatus>('all');
+  const [viewTarget, setViewTarget] = useState<ResidentRow | null>(null);
+  const [editingRow, setEditingRow] = useState<ResidentRow | null>(null);
+  const [editBuildingId, setEditBuildingId] = useState('');
+  const [editUnitId, setEditUnitId] = useState('');
+  const [editOccType, setEditOccType] = useState<OccupancyType>('owner');
+  const [editStatus, setEditStatus] = useState<ResidentStatus>('active');
+  const [ecName, setEcName] = useState('');
+  const [ecPhone, setEcPhone] = useState('');
+  const [familyCount, setFamilyCount] = useState('0');
+  const [vehicleCount, setVehicleCount] = useState('0');
+  const [moveInDate, setMoveInDate] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ResidentRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const [resetTarget, setResetTarget] = useState<ResidentRow | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetSuccess, setResetSuccess] = useState<string | null>(null);
+
+  function openResetModal(row: ResidentRow) {
+    setResetTarget(row);
+    setNewPassword('');
+    setConfirmPassword('');
+    setResetError(null);
+    setResetSuccess(null);
+  }
+
+  async function handleResetPassword(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!resetTarget) return;
+    if (newPassword.length < 6) {
+      setResetError('Password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setResetError('Passwords do not match.');
+      return;
+    }
+    setResetting(true);
+    setResetError(null);
+    try {
+      await apiRequest(`/users/${resetTarget.userId}/reset-password`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ newPassword }),
+      });
+      setResetSuccess(`Password updated for ${resetTarget.user.name}.`);
+      setTimeout(() => {
+        setResetTarget(null);
+        setResetSuccess(null);
+      }, 1200);
+    } catch (err) {
+      setResetError(
+        err instanceof ApiError ? err.message : 'Failed to reset password.',
+      );
+    } finally {
+      setResetting(false);
+    }
+  }
+
+  function openEditResident(row: ResidentRow) {
+    setEditingRow(row);
+    setEditBuildingId(String(row.unit.building.id));
+    setEditUnitId(String(row.unitId));
+    setEditOccType(row.occupancyType);
+    setEditStatus(row.status);
+    setEcName(row.emergencyContactName ?? '');
+    setEcPhone(row.emergencyContactPhone ?? '');
+    setFamilyCount(String(row.familyCount ?? 0));
+    setVehicleCount(String(row.vehicleCount ?? 0));
+    setMoveInDate(row.moveInDate ? row.moveInDate.slice(0, 10) : '');
+    setEditError(null);
+  }
+
+  const isEditDirty = editingRow
+    ? editOccType !== editingRow.occupancyType ||
+      editStatus !== editingRow.status ||
+      ecName.trim() !== (editingRow.emergencyContactName ?? '') ||
+      ecPhone.trim() !== (editingRow.emergencyContactPhone ?? '') ||
+      Number(familyCount || 0) !== (editingRow.familyCount ?? 0) ||
+      Number(vehicleCount || 0) !== (editingRow.vehicleCount ?? 0) ||
+      moveInDate !== (editingRow.moveInDate ? editingRow.moveInDate.slice(0, 10) : '')
+    : false;
+
+  async function handleSaveResidentDetails(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!editingRow) return;
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      const updated = await apiRequest<ResidentRow>(
+        `/residents/${editingRow.id}`,
+        {
+          method: 'PATCH',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            occupancyType: editOccType,
+            status: editStatus,
+            emergencyContactName: ecName.trim() || null,
+            emergencyContactPhone: ecPhone.trim() || null,
+            familyCount: Math.max(0, Number(familyCount) || 0),
+            vehicleCount: Math.max(0, Number(vehicleCount) || 0),
+            moveInDate: moveInDate || null,
+          }),
+        },
+      );
+      setRows((prev) =>
+        prev.map((r) => (r.id === editingRow.id ? { ...r, ...updated } : r)),
+      );
+      setEditingRow(null);
+    } catch (err) {
+      setEditError(
+        err instanceof ApiError ? err.message : 'Failed to update resident.',
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  }
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      (r) =>
+    return rows.filter((r) => {
+      if (typeFilter !== 'all' && r.occupancyType !== typeFilter) return false;
+      if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
         r.user.name.toLowerCase().includes(q) ||
         r.user.email.toLowerCase().includes(q) ||
+        (r.user.phone ?? '').toLowerCase().includes(q) ||
         r.unit.unitNumber.toLowerCase().includes(q) ||
-        r.unit.building.name.toLowerCase().includes(q),
-    );
-  }, [rows, search]);
+        r.unit.building.name.toLowerCase().includes(q)
+      );
+    });
+  }, [rows, search, typeFilter, statusFilter]);
 
   const table = useTableSort(
     filteredRows,
@@ -366,37 +506,37 @@ export function ResidentsManager() {
     }
   }
 
-  async function handleDelete(row: ResidentRow) {
-    const confirmed = window.confirm(
-      `Remove ${row.user.name} from unit ${row.unit.unitNumber}?`,
-    );
-    if (!confirmed) return;
-
-    setSavingId(row.id);
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
     setError(null);
     try {
-      await apiRequest(`/residents/${row.id}`, {
+      await apiRequest(`/residents/${deleteTarget.id}`, {
         method: 'DELETE',
         headers: getAuthHeaders(),
       });
-      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      setRows((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : 'Failed to delete resident.',
       );
+      setDeleteTarget(null);
     } finally {
-      setSavingId(null);
+      setDeleting(false);
     }
   }
 
   function openLinkModal() {
     setFormError(null);
-    setUserIdInput(users[0] ? String(users[0].id) : '');
+    setUserIdInput('');
     setOccupancyType('owner');
     setIsPrimary(true);
-    if (!unitIdInput && units[0]) {
-      setUnitIdInput(String(units[0].id));
-    }
+    setUnitIdInput('');
+    setEcName('');
+    setEcPhone('');
+    setFamilyCount('0');
+    setVehicleCount('0');
     setModalOpen(true);
   }
 
@@ -442,21 +582,21 @@ export function ResidentsManager() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Residents</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Link society members, committee members, or owners to their units.
+          <h1 className="text-2xl font-bold text-slate-900">
+            Society Residents
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Directory of verified flat owners, tenants, and community members.
           </p>
         </div>
 
-        <button
-          type="button"
+        <Button
           onClick={openLinkModal}
           disabled={units.length === 0}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          leftIcon={<i className="fi fi-rr-plus text-xs leading-none" />}
         >
-          <i className="fi fi-rr-user-add text-xs leading-none" />
-          Link Resident
-        </button>
+          Register Resident
+        </Button>
       </div>
 
       {/* Filters */}
@@ -467,10 +607,17 @@ export function ResidentsManager() {
           setSearch(v);
           table.setPage(1);
         }}
-        searchPlaceholder="Search resident, email, unit..."
-        hasFilters={Boolean(search.trim() || selectedBuildingId)}
+        searchPlaceholder="Search by name, mobile, email or flat..."
+        hasFilters={Boolean(
+          search.trim() ||
+            selectedBuildingId ||
+            typeFilter !== 'all' ||
+            statusFilter !== 'all',
+        )}
         onReset={() => {
           setSearch('');
+          setTypeFilter('all');
+          setStatusFilter('all');
           table.setPage(1);
           void handleBuildingChange('');
         }}
@@ -496,7 +643,7 @@ export function ResidentsManager() {
               ]
             : []),
           {
-            label: 'Building',
+            label: 'Block',
             control: (
               <select
                 value={selectedBuildingId}
@@ -509,6 +656,40 @@ export function ResidentsManager() {
                     {b.name}
                   </option>
                 ))}
+              </select>
+            ),
+          },
+          {
+            label: 'Resident Type',
+            control: (
+              <select
+                value={typeFilter}
+                onChange={(e) => {
+                  setTypeFilter(e.target.value as 'all' | OccupancyType);
+                  table.setPage(1);
+                }}
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="all">All Types</option>
+                <option value="owner">Owner</option>
+                <option value="tenant">Tenant</option>
+              </select>
+            ),
+          },
+          {
+            label: 'Status',
+            control: (
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as 'all' | ResidentStatus);
+                  table.setPage(1);
+                }}
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="all">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
               </select>
             ),
           },
@@ -527,11 +708,12 @@ export function ResidentsManager() {
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
             <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
               <tr>
-                <SortableHeader label="Resident" sortKey="name" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Role" sortKey="role" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Unit" sortKey="unit" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Occupancy" sortKey="occupancyType" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Primary" sortKey="isPrimary" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Resident Name" sortKey="name" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Flat / Block" sortKey="unit" sort={table.sort} onToggle={table.toggleSort} />
+                <SortableHeader label="Type" sortKey="occupancyType" sort={table.sort} onToggle={table.toggleSort} />
+                <th className="px-4 py-3">Contact Phone</th>
+                <th className="px-4 py-3">Emergency Contact</th>
+                <th className="px-4 py-3">Family &amp; Vehicles</th>
                 <SortableHeader label="Status" sortKey="status" sort={table.sort} onToggle={table.toggleSort} />
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -540,7 +722,7 @@ export function ResidentsManager() {
               {loading ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="px-4 py-10 text-center text-slate-500"
                   >
                     Loading residents…
@@ -549,7 +731,7 @@ export function ResidentsManager() {
               ) : table.paginatedRows.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="px-4 py-10 text-center text-slate-500"
                   >
                     No residents found.
@@ -559,25 +741,26 @@ export function ResidentsManager() {
                 table.paginatedRows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900">
+                      <div className="font-semibold text-slate-900">
                         {row.user.name}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <a
+                        href={`mailto:${row.user.email}`}
+                        className="text-xs text-slate-500 hover:text-[#14b8a6] hover:underline"
+                      >
                         {row.user.email}
-                        {row.user.phone ? ` • ${row.user.phone}` : ''}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {row.user.role.displayName}
+                      </a>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900">
+                      <div className="font-semibold text-[#14b8a6]">
                         {row.unit.unitNumber}
                       </div>
                       <div className="text-xs text-slate-500">
                         {row.unit.building.name}
-                        {row.unit.wing ? ` • ${row.unit.wing.name}` : ''} •
-                        Floor {row.unit.floor}
+                        {row.unit.wing ? ` • ${row.unit.wing.name}` : ''} •{' '}
+                        {row.unit.floor === 0
+                          ? 'Ground Floor'
+                          : `Floor ${row.unit.floor}`}
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -591,27 +774,45 @@ export function ResidentsManager() {
                         }
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize focus:outline-none ${OCCUPANCY_BADGE[row.occupancyType]}`}
                       >
-                        <option value="owner">owner</option>
-                        <option value="tenant">tenant</option>
+                        <option value="owner">Owner</option>
+                        <option value="tenant">Tenant</option>
                       </select>
                     </td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        disabled={savingId === row.id}
-                        onClick={() =>
-                          void handleUpdate(row.id, {
-                            isPrimary: !row.isPrimary,
-                          })
-                        }
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-                          row.isPrimary
-                            ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                        }`}
-                      >
-                        {row.isPrimary ? 'Yes' : 'No'}
-                      </button>
+                    <td className="px-4 py-3 text-slate-700">
+                      {row.user.phone ? (
+                        <a
+                          href={`tel:${row.user.phone}`}
+                          className="hover:text-[#14b8a6] hover:underline"
+                        >
+                          {row.user.phone}
+                        </a>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {row.emergencyContactName || row.emergencyContactPhone ? (
+                        <div>
+                          <div className="font-semibold text-slate-900">
+                            {row.emergencyContactName || '—'}
+                          </div>
+                          <div className="text-slate-500">
+                            {row.emergencyContactPhone || '—'}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500">
+                      <span className="font-semibold text-slate-900">
+                        {row.familyCount ?? 0}
+                      </span>{' '}
+                      Family •{' '}
+                      <span className="font-semibold text-slate-900">
+                        {row.vehicleCount ?? 0}
+                      </span>{' '}
+                      Vehicles
                     </td>
                     <td className="px-4 py-3">
                       <select
@@ -624,21 +825,46 @@ export function ResidentsManager() {
                         }
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize focus:outline-none ${STATUS_BADGE[row.status]}`}
                       >
-                        <option value="active">active</option>
-                        <option value="inactive">inactive</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
                       </select>
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        disabled={savingId === row.id}
-                        onClick={() => void handleDelete(row)}
-                        className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                        title="Remove resident link"
-                      >
-                        <i className="fi fi-rr-trash text-xs leading-none" />
-                        Remove
-                      </button>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          aria-label={`View ${row.user.name}`}
+                          onClick={() => setViewTarget(row)}
+                        >
+                          <i className="fi fi-rr-eye text-xs leading-none" />
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          aria-label={`Edit ${row.user.name}`}
+                          onClick={() => openEditResident(row)}
+                        >
+                          <i className="fi fi-rr-edit text-xs leading-none" />
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          aria-label={`Reset password for ${row.user.name}`}
+                          onClick={() => openResetModal(row)}
+                        >
+                          <i className="fi fi-rr-lock text-xs leading-none" />
+                        </Button>
+                        <Button
+                          variant="danger"
+                          size="icon"
+                          aria-label={`Remove ${row.user.name}`}
+                          disabled={savingId === row.id}
+                          onClick={() => setDeleteTarget(row)}
+                        >
+                          <i className="fi fi-rr-trash text-xs leading-none" />
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -656,15 +882,673 @@ export function ResidentsManager() {
         />
       </div>
 
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Remove Resident"
+        description={
+          deleteTarget
+            ? `Remove ${deleteTarget.user.name} from unit ${deleteTarget.unit.unitNumber}?`
+            : ''
+        }
+        confirmLabel="Remove"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
+
+      {resetTarget &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+            onClick={() => setResetTarget(null)}
+          >
+            <div
+              className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                aria-label="Close modal"
+                className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+              >
+                <i className="fi fi-rr-cross-small text-base leading-none" />
+              </button>
+              <h2 className="text-lg font-bold text-slate-900">
+                Reset Member Password
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Set a new temporary password for member{' '}
+                <span className="font-semibold text-slate-900">
+                  {resetTarget.user.name}
+                </span>
+                . Existing passwords are never displayed.
+              </p>
+
+              {resetError && (
+                <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {resetError}
+                </div>
+              )}
+              {resetSuccess && (
+                <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                  {resetSuccess}
+                </div>
+              )}
+
+              <form onSubmit={handleResetPassword} className="mt-4 space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    New Password *
+                  </label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Confirm New Password *
+                  </label>
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Repeat new password"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setResetTarget(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    loading={resetting}
+                    disabled={
+                      resetting ||
+                      newPassword.length < 6 ||
+                      newPassword !== confirmPassword
+                    }
+                  >
+                    Reset Password
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {viewTarget &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+            onClick={() => setViewTarget(null)}
+          >
+            <div
+              className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setViewTarget(null)}
+                aria-label="Close modal"
+                className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+              >
+                <i className="fi fi-rr-cross-small text-base leading-none" />
+              </button>
+              <span className="inline-block rounded bg-[#0f766e]/15 px-2 py-0.5 text-[11px] font-semibold text-[#14b8a6]">
+                {viewTarget.unit.building.name}
+                {viewTarget.unit.wing ? ` • ${viewTarget.unit.wing.name}` : ''} •{' '}
+                {viewTarget.unit.floor === 0
+                  ? 'Ground Floor'
+                  : `Floor ${viewTarget.unit.floor}`}{' '}
+                • {viewTarget.unit.unitNumber} [{viewTarget.unit.type}]
+              </span>
+              <h2 className="mt-1.5 text-xl font-bold text-slate-900">
+                {viewTarget.user.name}
+              </h2>
+
+              <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                <div>
+                  <p className="text-slate-500">Occupancy Type</p>
+                  <p className="mt-0.5 text-sm font-bold uppercase text-[#14b8a6]">
+                    {viewTarget.occupancyType}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Move-in Date</p>
+                  <p className="mt-0.5 text-sm font-bold text-slate-900">
+                    {viewTarget.moveInDate
+                      ? viewTarget.moveInDate.slice(0, 10)
+                      : '—'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-3 border-b border-slate-200 pb-3 text-xs">
+                <div>
+                  <p className="font-semibold text-slate-500">Mobile Number:</p>
+                  <p className="mt-0.5 font-medium text-slate-900">
+                    {viewTarget.user.phone || '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-semibold text-slate-500">Emergency Contact:</p>
+                  <p className="mt-0.5 font-medium text-slate-900">
+                    {viewTarget.emergencyContactName && viewTarget.emergencyContactPhone
+                      ? `${viewTarget.emergencyContactName} (${viewTarget.emergencyContactPhone})`
+                      : viewTarget.emergencyContactName ||
+                        viewTarget.emergencyContactPhone ||
+                        '—'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3 text-xs">
+                <p className="font-semibold text-slate-500">Email Address:</p>
+                <p className="mt-0.5 font-medium text-slate-900">
+                  {viewTarget.user.email}
+                </p>
+              </div>
+
+              {(() => {
+                const counterpartType =
+                  viewTarget.occupancyType === 'tenant' ? 'owner' : 'tenant';
+                const counterpart = rows.find(
+                  (r) =>
+                    r.id !== viewTarget.id &&
+                    r.unitId === viewTarget.unitId &&
+                    r.occupancyType === counterpartType,
+                );
+                const ownerName =
+                  viewTarget.ownerName ||
+                  (viewTarget.occupancyType === 'tenant'
+                    ? counterpart?.user.name
+                    : viewTarget.user.name);
+                const ownerPhone =
+                  viewTarget.ownerPhone ||
+                  (viewTarget.occupancyType === 'tenant'
+                    ? counterpart?.user.phone
+                    : viewTarget.user.phone);
+                const tenantName =
+                  viewTarget.tenantName ||
+                  (viewTarget.occupancyType === 'tenant'
+                    ? viewTarget.user.name
+                    : counterpart?.user.name);
+                const tenantPhone =
+                  viewTarget.tenantPhone ||
+                  (viewTarget.occupancyType === 'tenant'
+                    ? viewTarget.user.phone
+                    : counterpart?.user.phone);
+                const tenantEmail =
+                  viewTarget.tenantEmail ||
+                  (viewTarget.occupancyType === 'tenant'
+                    ? viewTarget.user.email
+                    : counterpart?.user.email);
+
+                if (
+                  viewTarget.occupancyType !== 'tenant' &&
+                  !tenantName &&
+                  !tenantPhone &&
+                  !tenantEmail
+                ) {
+                  return null;
+                }
+
+                return (
+                  <div className="mt-4 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                    <div>
+                      <p className="font-bold uppercase tracking-wide text-[#14b8a6]">
+                        Owner Details
+                      </p>
+                      <div className="mt-1.5 grid grid-cols-2 gap-2">
+                        <div>
+                          <p className="text-slate-500">Owner Name</p>
+                          <p className="font-semibold text-slate-900">
+                            {ownerName || '—'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-500">Owner Phone</p>
+                          <p className="font-semibold text-slate-900">
+                            {ownerPhone || '—'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="border-t border-slate-200 pt-2.5">
+                      <p className="font-bold uppercase tracking-wide text-[#14b8a6]">
+                        Tenant Details
+                      </p>
+                      <div className="mt-1.5 grid grid-cols-2 gap-2">
+                        <div>
+                          <p className="text-slate-500">Tenant Name</p>
+                          <p className="font-semibold text-slate-900">
+                            {tenantName || '—'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-500">Tenant Phone</p>
+                          <p className="font-semibold text-slate-900">
+                            {tenantPhone || '—'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-1.5">
+                        <p className="text-slate-500">Tenant Email</p>
+                        <p className="font-semibold text-slate-900">
+                          {tenantEmail || '—'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                <div>
+                  <p className="text-slate-500">Family Members Mapped</p>
+                  <p className="mt-0.5 text-sm font-bold text-slate-900">
+                    {viewTarget.familyCount ?? 0} Members
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Vehicles Registered</p>
+                  <p className="mt-0.5 text-sm font-bold text-slate-900">
+                    {viewTarget.vehicleCount ?? 0} Vehicles
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 flex justify-end">
+                <Button variant="secondary" onClick={() => setViewTarget(null)}>
+                  Close
+                </Button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {editingRow &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+            onClick={() => setEditingRow(null)}
+          >
+            <form
+              onSubmit={handleSaveResidentDetails}
+              className="relative flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="shrink-0 border-b border-slate-200 px-6 py-4">
+                <button
+                  type="button"
+                  onClick={() => setEditingRow(null)}
+                  aria-label="Close modal"
+                  className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                >
+                  <i className="fi fi-rr-cross-small text-base leading-none" />
+                </button>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Edit Resident Profile
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {editingRow.unit.building.name}
+                  {editingRow.unit.wing ? ` (${editingRow.unit.wing.name})` : ''} •{' '}
+                  {editingRow.unit.unitNumber}{' '}
+                  <span className="ml-1 inline-block rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700">
+                    {editingRow.unit.type}
+                  </span>
+                </p>
+                {editError && (
+                  <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                    {editError}
+                  </div>
+                )}
+              </div>
+              <div className="flex-1 space-y-3 overflow-y-auto px-6 py-4">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Select Block *
+                  </label>
+                  <select
+                    value={editBuildingId}
+                    onChange={(e) => {
+                      setEditBuildingId(e.target.value);
+                      const firstUnit = units.find(
+                        (u) => String(u.building.id) === e.target.value,
+                      );
+                      setEditUnitId(firstUnit ? String(firstUnit.id) : '');
+                    }}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                  >
+                    {buildings.map((b) => (
+                      <option key={b.id} value={String(b.id)}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Assign Flat / Unit *
+                  </label>
+                  <select
+                    value={editUnitId}
+                    onChange={(e) => setEditUnitId(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                  >
+                    {units
+                      .filter((u) => String(u.building.id) === editBuildingId)
+                      .map((u) => (
+                        <option key={u.id} value={String(u.id)}>
+                          {u.unitNumber} — {u.building.name}
+                          {u.wing ? ` (${u.wing.name})` : ''} • Floor {u.floor}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      value={editingRow.user.name}
+                      disabled
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Resident Type *
+                    </label>
+                    <select
+                      value={editOccType}
+                      onChange={(e) =>
+                        setEditOccType(e.target.value as OccupancyType)
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    >
+                      <option value="owner">Owner</option>
+                      <option value="tenant">Tenant</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Mobile Number
+                    </label>
+                    <input
+                      type="text"
+                      value={editingRow.user.phone || '—'}
+                      disabled
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Email Address
+                    </label>
+                    <input
+                      type="text"
+                      value={editingRow.user.email}
+                      disabled
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"
+                    />
+                  </div>
+                </div>
+
+                {editOccType === 'tenant' && (() => {
+                  const linkedOwner = rows.find(
+                    (r) =>
+                      r.id !== editingRow.id &&
+                      r.unitId === editingRow.unitId &&
+                      r.occupancyType === 'owner',
+                  );
+                  return (
+                    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-[#14b8a6]">
+                        Owner &amp; Tenant Details
+                      </p>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Owner Name
+                          </label>
+                          <input
+                            type="text"
+                            defaultValue={linkedOwner?.user.name ?? ''}
+                            placeholder="Owner full name"
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Owner Phone
+                          </label>
+                          <input
+                            type="text"
+                            defaultValue={linkedOwner?.user.phone ?? ''}
+                            placeholder="Owner phone number"
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Tenant Name
+                          </label>
+                          <input
+                            type="text"
+                            defaultValue={editingRow.user.name}
+                            placeholder="Tenant full name"
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Tenant Phone
+                          </label>
+                          <input
+                            type="text"
+                            defaultValue={editingRow.user.phone ?? ''}
+                            placeholder="Tenant phone number"
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-700">
+                          Tenant Email
+                        </label>
+                        <input
+                          type="email"
+                          defaultValue={editingRow.user.email}
+                          placeholder="Tenant email address"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {occupancyType === 'tenant' && (
+                  <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-[#14b8a6]">
+                      Tenant Details
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-700">
+                          Tenant Name
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Tenant full name"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-700">
+                          Tenant Phone
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Tenant phone number"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Tenant Email
+                      </label>
+                      <input
+                        type="email"
+                        placeholder="Tenant email address"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Move-in Date
+                  </label>
+                  <input
+                    type="date"
+                    value={moveInDate}
+                    onChange={(e) => setMoveInDate(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Family Members Count
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={familyCount}
+                      onChange={(e) => setFamilyCount(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Vehicles Count
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={vehicleCount}
+                      onChange={(e) => setVehicleCount(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Emergency Contact Name
+                    </label>
+                    <input
+                      type="text"
+                      value={ecName}
+                      onChange={(e) => setEcName(e.target.value)}
+                      placeholder="e.g. Rajesh Sharma"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Emergency Contact Phone
+                    </label>
+                    <input
+                      type="text"
+                      value={ecPhone}
+                      onChange={(e) => setEcPhone(e.target.value)}
+                      placeholder="e.g. +91 98200 12345"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Status
+                  </label>
+                  <select
+                    value={editStatus}
+                    onChange={(e) =>
+                      setEditStatus(e.target.value as ResidentStatus)
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+
+              </div>
+
+              <div className="flex shrink-0 justify-end gap-2 border-t border-slate-200 px-6 py-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setEditingRow(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    loading={savingEdit}
+                    disabled={savingEdit || !isEditDirty}
+                  >
+                    Update Resident
+                  </Button>
+              </div>
+            </form>
+          </div>,
+          document.body,
+        )}
+
       {/* Create Modal */}
       {modalOpen &&
         typeof document !== 'undefined' &&
         createPortal(
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-              <div className="flex items-center justify-between">
+            <form
+              onSubmit={handleCreate}
+              className="relative flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+            >
+              <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-6 py-4">
                 <h2 className="text-lg font-bold text-slate-900">
-                  Link Resident to Unit
+                  Register Resident / Flat Occupant
                 </h2>
                 <button
                   type="button"
@@ -676,7 +1560,7 @@ export function ResidentsManager() {
                 </button>
               </div>
 
-              <form onSubmit={handleCreate} className="mt-4 space-y-4">
+              <div className="flex-1 space-y-3 overflow-y-auto px-6 py-4">
                 {formError && (
                   <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                     {formError}
@@ -685,40 +1569,24 @@ export function ResidentsManager() {
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    User
+                    Select Block *
                   </label>
                   <select
-                    value={userIdInput}
-                    onChange={(e) => setUserIdInput(e.target.value)}
-                    required
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    value={selectedBuildingId}
+                    onChange={(e) => {
+                      const bId = e.target.value;
+                      void handleBuildingChange(bId);
+                      const firstU = units.find(
+                        (u) => !bId || String(u.building.id) === bId,
+                      );
+                      setUnitIdInput(firstU ? String(firstU.id) : '');
+                    }}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
                   >
-                    {users.length === 0 ? (
-                      <option value="">No active users found</option>
-                    ) : (
-                      users.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name} — {u.email} ({u.role.displayName})
-                        </option>
-                      ))
-                    )}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Unit
-                  </label>
-                  <select
-                    value={unitIdInput}
-                    onChange={(e) => setUnitIdInput(e.target.value)}
-                    required
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                  >
-                    {units.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.unitNumber} — {u.building.name}
-                        {u.wing ? ` (${u.wing.name})` : ''}
+                    <option value="">-- Choose Block First --</option>
+                    {buildings.map((b) => (
+                      <option key={b.id} value={String(b.id)}>
+                        {b.name}
                       </option>
                     ))}
                   </select>
@@ -726,48 +1594,231 @@ export function ResidentsManager() {
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Occupancy Type
+                    Assign Flat / Unit *
                   </label>
                   <select
-                    value={occupancyType}
-                    onChange={(e) =>
-                      setOccupancyType(e.target.value as OccupancyType)
-                    }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    value={unitIdInput}
+                    onChange={(e) => setUnitIdInput(e.target.value)}
+                    required
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
                   >
-                    <option value="owner">Owner</option>
-                    <option value="tenant">Tenant</option>
+                    <option value="">-- Select Flat / Unit --</option>
+                    {units
+                      .filter(
+                        (u) =>
+                          !selectedBuildingId ||
+                          String(u.building.id) === selectedBuildingId,
+                      )
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.unitNumber} — {u.building.name}
+                          {u.wing ? ` (${u.wing.name})` : ''}
+                        </option>
+                      ))}
                   </select>
                 </div>
 
-                <label className="flex items-center gap-2 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={isPrimary}
-                    onChange={(e) => setIsPrimary(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  Primary resident for this unit
-                </label>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Full Name / User *
+                    </label>
+                    <select
+                      value={userIdInput}
+                      onChange={(e) => setUserIdInput(e.target.value)}
+                      required
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    >
+                      {users.length === 0 ? (
+                        <option value="">No active users found</option>
+                      ) : (
+                        <>
+                          <option value="">-- Select User --</option>
+                          {users.map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {u.name} ({u.role.displayName})
+                            </option>
+                          ))}
+                        </>
+                      )}
+                    </select>
+                  </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <button
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Resident Type *
+                    </label>
+                    <select
+                      value={occupancyType}
+                      onChange={(e) =>
+                        setOccupancyType(e.target.value as OccupancyType)
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    >
+                      <option value="owner">Owner</option>
+                      <option value="tenant">Tenant</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Mobile Number *
+                    </label>
+                    <input
+                      type="text"
+                      value={
+                        users.find((u) => String(u.id) === userIdInput)?.email
+                          ? '+91 —'
+                          : ''
+                      }
+                      disabled
+                      placeholder="+91 98200 34567"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Email Address (Login ID)
+                    </label>
+                    <input
+                      type="text"
+                      value={
+                        users.find((u) => String(u.id) === userIdInput)?.email ??
+                        ''
+                      }
+                      disabled
+                      placeholder="resident@email.com"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"
+                    />
+                  </div>
+                </div>
+
+                {occupancyType === 'tenant' && (
+                  <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-[#14b8a6]">
+                      Tenant Details
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-700">
+                          Tenant Name
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Tenant full name"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-700">
+                          Tenant Phone
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Tenant phone number"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Tenant Email
+                      </label>
+                      <input
+                        type="email"
+                        placeholder="Tenant email address"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Move-in Date
+                  </label>
+                  <input
+                    type="date"
+                    value={moveInDate}
+                    onChange={(e) => setMoveInDate(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Family Members Count
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={familyCount}
+                      onChange={(e) => setFamilyCount(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Vehicles Count
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={vehicleCount}
+                      onChange={(e) => setVehicleCount(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Emergency Contact Name
+                    </label>
+                    <input
+                      type="text"
+                      value={ecName}
+                      onChange={(e) => setEcName(e.target.value)}
+                      placeholder="e.g. Radhika Singhania"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Emergency Contact Phone
+                    </label>
+                    <input
+                      type="text"
+                      value={ecPhone}
+                      onChange={(e) => setEcPhone(e.target.value)}
+                      placeholder="+91 98200 34568"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 px-6 py-3">
+                  <Button
                     type="button"
+                    variant="secondary"
                     onClick={() => setModalOpen(false)}
-                    className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                   >
                     Cancel
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="submit"
-                    disabled={submitting}
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                    loading={submitting}
+                    disabled={submitting || !unitIdInput || !userIdInput}
                   >
-                    {submitting ? 'Linking…' : 'Link Resident'}
-                  </button>
-                </div>
-              </form>
-            </div>
+                    Save Resident
+                  </Button>
+              </div>
+            </form>
           </div>,
           document.body,
         )}
