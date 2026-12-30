@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import {
   PaginationBar,
   SortableHeader,
   TableFilterBar,
   useTableSort,
 } from '@/components/common/TableControls';
+import { Button } from '@/components/ui/button';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 import { ROLES } from '@/lib/constants';
@@ -28,6 +31,9 @@ interface WingRow {
   societyId: number;
   buildingId: number;
   name: string;
+  code?: string | null;
+  description?: string | null;
+  status?: 'active' | 'inactive';
   _count?: {
     units: number;
   };
@@ -50,16 +56,60 @@ export function WingsManager() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<WingRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<WingRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [name, setName] = useState('');
+  const [formBuildingId, setFormBuildingId] = useState('');
+  const [code, setCode] = useState('');
+  const [description, setDescription] = useState('');
+  const [status, setStatus] = useState<'active' | 'inactive'>('active');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  const getWingCode = useCallback(
+    (row: WingRow) =>
+      row.code ||
+      `W-${row.name.replace(/wing/gi, '').trim().toUpperCase() || row.id}`,
+    [],
+  );
+
+  const isDirty = useMemo(() => {
+    if (!editingRow) return true;
+    return (
+      formBuildingId !== String(editingRow.buildingId) ||
+      name.trim() !== editingRow.name ||
+      code.trim() !== getWingCode(editingRow) ||
+      description.trim() !== (editingRow.description ?? '') ||
+      status !== (editingRow.status ?? 'active')
+    );
+  }, [editingRow, formBuildingId, name, code, description, status, getWingCode]);
+
+  const buildingNameById = useMemo(() => {
+    const map: Record<number, string> = {};
+    for (const b of buildings) map[b.id] = b.name;
+    return map;
+  }, [buildings]);
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((r) => r.name.toLowerCase().includes(q));
-  }, [rows, search]);
+    return rows.filter((r) => {
+      if (selectedBuildingId && String(r.buildingId) !== selectedBuildingId) {
+        return false;
+      }
+      if (statusFilter !== 'all' && (r.status ?? 'active') !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const bName = (buildingNameById[r.buildingId] ?? '').toLowerCase();
+      return (
+        r.name.toLowerCase().includes(q) ||
+        (r.code ?? '').toLowerCase().includes(q) ||
+        bName.includes(q)
+      );
+    });
+  }, [rows, search, selectedBuildingId, statusFilter, buildingNameById]);
 
   const table = useTableSort(
     filteredRows,
@@ -91,6 +141,34 @@ export function WingsManager() {
     }
   }, []);
 
+  const loadAllWingsForBuildings = useCallback(
+    async (buildingList: BuildingOption[]) => {
+      if (buildingList.length === 0) {
+        setRows([]);
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const headers = getAuthHeaders();
+        const results = await Promise.all(
+          buildingList.map((b) =>
+            apiRequest<WingRow[]>(`/wings?buildingId=${b.id}`, { headers }),
+          ),
+        );
+        setRows(results.flat());
+      } catch (err) {
+        setError(
+          err instanceof ApiError ? err.message : 'Failed to load wings.',
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
+
   const loadBuildingsForSociety = useCallback(
     async (societyId?: string) => {
       setLoading(true);
@@ -101,9 +179,8 @@ export function WingsManager() {
           headers: getAuthHeaders(),
         });
         setBuildings(list);
-        const firstId = list[0] ? String(list[0].id) : '';
-        setSelectedBuildingId(firstId);
-        await loadWings(firstId);
+        setSelectedBuildingId('');
+        await loadAllWingsForBuildings(list);
       } catch (err) {
         setError(
           err instanceof ApiError ? err.message : 'Failed to load buildings.',
@@ -111,7 +188,7 @@ export function WingsManager() {
         setLoading(false);
       }
     },
-    [loadWings],
+    [loadAllWingsForBuildings],
   );
 
   useEffect(() => {
@@ -151,17 +228,18 @@ export function WingsManager() {
           );
           if (!active) return;
           setBuildings(bList);
-          const firstBId = bList[0] ? String(bList[0].id) : '';
-          setSelectedBuildingId(firstBId);
-          if (!firstBId) {
+          setSelectedBuildingId('');
+          if (bList.length === 0) {
+            setRows([]);
             setLoading(false);
             return;
           }
-          const wList = await apiRequest<WingRow[]>(
-            `/wings?buildingId=${firstBId}`,
-            { headers },
+          const results = await Promise.all(
+            bList.map((b) =>
+              apiRequest<WingRow[]>(`/wings?buildingId=${b.id}`, { headers }),
+            ),
           );
-          if (active) setRows(wList);
+          if (active) setRows(results.flat());
         })
         .catch((err: unknown) => {
           if (active) {
@@ -178,17 +256,18 @@ export function WingsManager() {
         .then(async (bList) => {
           if (!active) return;
           setBuildings(bList);
-          const firstBId = bList[0] ? String(bList[0].id) : '';
-          setSelectedBuildingId(firstBId);
-          if (!firstBId) {
+          setSelectedBuildingId('');
+          if (bList.length === 0) {
+            setRows([]);
             setLoading(false);
             return;
           }
-          const wList = await apiRequest<WingRow[]>(
-            `/wings?buildingId=${firstBId}`,
-            { headers },
+          const results = await Promise.all(
+            bList.map((b) =>
+              apiRequest<WingRow[]>(`/wings?buildingId=${b.id}`, { headers }),
+            ),
           );
-          if (active) setRows(wList);
+          if (active) setRows(results.flat());
         })
         .catch((err: unknown) => {
           if (active) {
@@ -209,14 +288,22 @@ export function WingsManager() {
 
   function openCreateModal() {
     setEditingRow(null);
+    setFormBuildingId(selectedBuildingId || (buildings[0] ? String(buildings[0].id) : ''));
     setName('');
+    setCode('');
+    setDescription('');
+    setStatus('active');
     setFormError(null);
     setModalOpen(true);
   }
 
   function openEditModal(row: WingRow) {
     setEditingRow(row);
+    setFormBuildingId(String(row.buildingId));
     setName(row.name);
+    setCode(getWingCode(row));
+    setDescription(row.description ?? '');
+    setStatus(row.status ?? 'active');
     setFormError(null);
     setModalOpen(true);
   }
@@ -249,7 +336,13 @@ export function WingsManager() {
         const updated = await apiRequest<WingRow>(`/wings/${editingRow.id}`, {
           method: 'PATCH',
           headers,
-          body: JSON.stringify({ name: name.trim() }),
+          body: JSON.stringify({
+            buildingId: Number(formBuildingId),
+            name: name.trim(),
+            code: code.trim() || '',
+            description: description.trim() || '',
+            status,
+          }),
         });
         setRows((prev) =>
           prev.map((row) =>
@@ -261,8 +354,11 @@ export function WingsManager() {
           method: 'POST',
           headers,
           body: JSON.stringify({
-            buildingId: Number(selectedBuildingId),
+            buildingId: Number(formBuildingId),
             name: name.trim(),
+            ...(code.trim() && { code: code.trim() }),
+            ...(description.trim() && { description: description.trim() }),
+            status,
           }),
         });
         setRows((prev) => [...prev, { ...created, _count: { units: 0 } }]);
@@ -278,15 +374,33 @@ export function WingsManager() {
     }
   }
 
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiRequest(`/wings/${deleteTarget.id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      });
+      setRows((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to delete wing.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Wings
+            Manage Wings
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Manage wing subdivisions within each residential block.
+            Configure wings and units linked to specific residential blocks.
           </p>
         </div>
 
@@ -310,34 +424,13 @@ export function WingsManager() {
             </select>
           )}
 
-          {buildings.length > 0 && (
-            <select
-              value={selectedBuildingId}
-              aria-label="Select block"
-              onChange={(e) => {
-                const nextBId = e.target.value;
-                setSelectedBuildingId(nextBId);
-                void loadWings(nextBId);
-              }}
-              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none focus:border-[#0f766e]"
-            >
-              {buildings.map((b) => (
-                <option key={b.id} value={String(b.id)}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <button
-            type="button"
+          <Button
             onClick={openCreateModal}
-            disabled={!selectedBuildingId}
-            className="inline-flex items-center gap-2 rounded-md bg-[#0f766e] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#0d655f] disabled:opacity-60"
+            disabled={!selectedBuildingId && buildings.length === 0}
+            leftIcon={<i aria-hidden="true" className="fi fi-rr-plus text-xs leading-none" />}
           >
-            <i aria-hidden="true" className="fi fi-rr-plus text-xs leading-none" />
-            <span>Add Wing</span>
-          </button>
+            Add New Wing
+          </Button>
         </div>
       </div>
 
@@ -357,29 +450,83 @@ export function WingsManager() {
           setSearch(v);
           table.setPage(1);
         }}
-        searchPlaceholder="Search wing name..."
-        hasFilters={Boolean(search.trim())}
+        searchPlaceholder="Search by wing name or code..."
+        fields={[
+          {
+            label: 'Filter by Building',
+            control: (
+              <select
+                value={selectedBuildingId}
+                aria-label="Filter by Building"
+                onChange={(e) => {
+                  const nextBId = e.target.value;
+                  setSelectedBuildingId(nextBId);
+                  table.setPage(1);
+                  if (nextBId) {
+                    void loadWings(nextBId);
+                  } else {
+                    void loadAllWingsForBuildings(buildings);
+                  }
+                }}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#0f766e]"
+              >
+                <option value="">All Buildings</option>
+                {buildings.map((b) => (
+                  <option key={b.id} value={String(b.id)}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+          {
+            label: 'Status',
+            control: (
+              <select
+                value={statusFilter}
+                aria-label="Status"
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#0f766e]"
+              >
+                <option value="all">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            ),
+          },
+        ]}
+        hasFilters={
+          Boolean(search.trim()) ||
+          Boolean(selectedBuildingId) ||
+          statusFilter !== 'all'
+        }
         onReset={() => {
           setSearch('');
+          setSelectedBuildingId('');
+          setStatusFilter('all');
           table.setPage(1);
         }}
       />
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
         <div className="max-h-[60vh] overflow-auto">
-          <table className="w-full min-w-[500px] text-left text-sm">
+          <table className="w-full min-w-[780px] text-left text-sm">
             <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <SortableHeader label="Wing Name" sortKey="name" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Units" sortKey="units" sort={table.sort} onToggle={table.toggleSort} />
-                <th className="px-4 py-3">Actions</th>
+                <th className="px-4 py-3">Block</th>
+                <th className="px-4 py-3">Wing Code</th>
+                <th className="px-4 py-3">Description</th>
+                <SortableHeader label="Total Units" sortKey="units" sort={table.sort} onToggle={table.toggleSort} />
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
                   <td
-                    colSpan={3}
+                    colSpan={7}
                     className="px-4 py-10 text-center text-slate-500"
                   >
                     Loading wings...
@@ -388,7 +535,7 @@ export function WingsManager() {
               ) : buildings.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={3}
+                    colSpan={7}
                     className="px-4 py-10 text-center text-slate-500"
                   >
                     Create a block first before adding wings.
@@ -397,36 +544,92 @@ export function WingsManager() {
               ) : table.paginatedRows.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={3}
+                    colSpan={7}
                     className="px-4 py-10 text-center text-slate-500"
                   >
                     No wings found.
                   </td>
                 </tr>
               ) : (
-                table.paginatedRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      {row.name}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {row._count?.units ?? 0}
-                    </td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(row)}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                      >
-                        <i
-                          aria-hidden="true"
-                          className="fi fi-rr-edit text-[11px] leading-none"
-                        />
-                        <span>Rename</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                table.paginatedRows.map((row) => {
+                  const wingCode =
+                    row.code ||
+                    `W-${row.name.replace(/wing/gi, '').trim().toUpperCase() || row.id}`;
+                  const blockName = buildingNameById[row.buildingId] ?? '—';
+                  const unitCount = row._count?.units ?? 0;
+                  const rowStatus = row.status ?? 'active';
+
+                  return (
+                    <tr key={row.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3 font-semibold text-[#14b8a6]">
+                        <Link
+                          href={`/society/units?buildingId=${row.buildingId}&wingId=${row.id}`}
+                          className="hover:underline"
+                        >
+                          {row.name}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-slate-900">
+                        {blockName}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="rounded bg-[#0f766e]/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#14b8a6]">
+                          {wingCode}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {row.description || '—'}
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-slate-900">
+                        {unitCount} Units
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={
+                            rowStatus === 'active'
+                              ? 'rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700'
+                              : 'rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700'
+                          }
+                        >
+                          {rowStatus === 'active' ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            href={`/society/units?buildingId=${row.buildingId}&wingId=${row.id}`}
+                          >
+                            <Button variant="secondary" size="sm">
+                              Units
+                            </Button>
+                          </Link>
+                          <Button
+                            variant="secondary"
+                            size="icon"
+                            aria-label={`Edit ${row.name}`}
+                            onClick={() => openEditModal(row)}
+                          >
+                            <i
+                              aria-hidden="true"
+                              className="fi fi-rr-edit text-xs leading-none"
+                            />
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="icon"
+                            aria-label={`Delete ${row.name}`}
+                            onClick={() => setDeleteTarget(row)}
+                          >
+                            <i
+                              aria-hidden="true"
+                              className="fi fi-rr-trash text-xs leading-none"
+                            />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -440,6 +643,20 @@ export function WingsManager() {
           onPageSizeChange={table.setPageSize}
         />
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Wing"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.name}"? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
 
       {modalOpen &&
         createPortal(
@@ -464,7 +681,7 @@ export function WingsManager() {
               </button>
 
               <h2 className="text-lg font-bold text-slate-900">
-                {editingRow ? `Rename ${editingRow.name}` : 'Add New Wing'}
+                {editingRow ? 'Edit Wing' : 'Add New Wing'}
               </h2>
 
               {formError && (
@@ -479,36 +696,88 @@ export function WingsManager() {
               <form onSubmit={handleSubmit} className="mt-4 space-y-3" noValidate>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Wing Name *
+                    Parent Block *
+                  </label>
+                  <select
+                    value={formBuildingId}
+                    onChange={(e) => setFormBuildingId(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/20"
+                  >
+                    {buildings.map((b) => (
+                      <option key={b.id} value={String(b.id)}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Wing Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="e.g. Wing A"
+                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Wing Code
+                    </label>
+                    <input
+                      type="text"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      placeholder="W-A1"
+                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/20"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Description / Facing
                   </label>
                   <input
                     type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Wing A1"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="e.g. North Wing Facing Garden"
                     className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/20"
                   />
                 </div>
 
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Status
+                  </label>
+                  <select
+                    value={status}
+                    onChange={(e) =>
+                      setStatus(e.target.value as 'active' | 'inactive')
+                    }
+                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/20"
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+
                 <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                  >
+                  <Button type="button" variant="secondary" onClick={closeModal}>
                     Cancel
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="submit"
-                    disabled={submitting}
-                    className="rounded-md bg-[#0f766e] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0d655f] disabled:opacity-60"
+                    loading={submitting}
+                    disabled={submitting || (Boolean(editingRow) && !isDirty)}
                   >
-                    {submitting
-                      ? 'Saving...'
-                      : editingRow
-                        ? 'Save Name'
-                        : 'Create Wing'}
-                  </button>
+                    {editingRow ? 'Update Wing' : 'Create Wing'}
+                  </Button>
                 </div>
               </form>
             </div>

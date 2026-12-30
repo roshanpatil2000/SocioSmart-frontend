@@ -483,6 +483,7 @@ export function SocietyProfileView() {
                 />
                 <span>Manage Flats &amp; Units</span>
               </Link>
+              {/* TODO: Update "Society Notices & Bylaws" redirection to the dedicated documents & bylaws page once built. */}
               <Link
                 href="/society/notices"
                 className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"

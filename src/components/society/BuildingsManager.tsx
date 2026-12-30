@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  PaginationBar,
-  SortableHeader,
-  TableFilterBar,
-  useTableSort,
-} from '@/components/common/TableControls';
+import Link from 'next/link';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { TableFilterBar } from '@/components/common/TableControls';
+import { Button } from '@/components/ui/button';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getStoredUser, getToken } from '@/lib/auth';
 import { ROLES } from '@/lib/constants';
@@ -30,6 +29,32 @@ interface BuildingRow {
   };
 }
 
+interface UnitSummary {
+  id: number;
+  buildingId: number;
+  status?: string;
+}
+
+interface ChairmanSummary {
+  id: number;
+  buildingId?: number | null;
+  wingId?: number | null;
+  status?: string;
+  designation?: string | null;
+  user?: {
+    name?: string | null;
+  } | null;
+}
+
+interface ResidentSummary {
+  id: number;
+  unit?: {
+    building?: {
+      id?: number | null;
+    } | null;
+  } | null;
+}
+
 export function BuildingsManager() {
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [societies, setSocieties] = useState<SocietyOption[]>([]);
@@ -40,12 +65,25 @@ export function BuildingsManager() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<BuildingRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<BuildingRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [name, setName] = useState('');
   const [totalFloors, setTotalFloors] = useState('1');
   const [description, setDescription] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  const [unitsByBuilding, setUnitsByBuilding] = useState<
+    Record<number, { total: number; occupied: number; vacant: number }>
+  >({});
+  const [chairmenByBuilding, setChairmenByBuilding] = useState<
+    Record<number, string[]>
+  >({});
+  const [membersByBuilding, setMembersByBuilding] = useState<
+    Record<number, number>
+  >({});
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -57,40 +95,128 @@ export function BuildingsManager() {
     );
   }, [rows, search]);
 
-  const table = useTableSort(
-    filteredRows,
-    useCallback(
-      (row: BuildingRow, key: 'name' | 'totalFloors' | 'wings' | 'units') => {
-        if (key === 'wings') return row._count?.wings ?? 0;
-        if (key === 'units') return row._count?.units ?? 0;
-        return row[key];
-      },
-      [],
-    ),
-    { key: 'name', direction: 'asc' },
+  const loadBuildingDetails = useCallback(
+    async (
+      buildingList: BuildingRow[],
+      societyId: string,
+      headers: Record<string, string>,
+    ) => {
+      const unitStats: Record<
+        number,
+        { total: number; occupied: number; vacant: number }
+      > = {};
+      await Promise.all(
+        buildingList.map(async (b) => {
+          try {
+            const units = await apiRequest<UnitSummary[]>(
+              `/units?buildingId=${b.id}`,
+              { headers },
+            );
+            const occupied = units.filter(
+              (u) => (u.status ?? '').toLowerCase() === 'occupied',
+            ).length;
+            unitStats[b.id] = {
+              total: units.length,
+              occupied,
+              vacant: Math.max(0, units.length - occupied),
+            };
+          } catch {
+            unitStats[b.id] = {
+              total: b._count?.units ?? 0,
+              occupied: 0,
+              vacant: b._count?.units ?? 0,
+            };
+          }
+        }),
+      );
+      setUnitsByBuilding(unitStats);
+
+      const query = societyId ? `?societyId=${societyId}` : '';
+      try {
+        const chairmen = await apiRequest<ChairmanSummary[]>(
+          `/building-assignments${query}`,
+          { headers },
+        );
+        const cmap: Record<number, string[]> = {};
+        const societyLevelChairmen: string[] = [];
+        for (const c of chairmen) {
+          if (
+            !c.user?.name ||
+            (c.status && c.status.toLowerCase() !== 'active')
+          ) {
+            continue;
+          }
+          const label = c.designation
+            ? `${c.user.name} (${c.designation})`
+            : `${c.user.name} (Chairman)`;
+          if (c.buildingId === null || c.buildingId === undefined) {
+            if (!societyLevelChairmen.includes(label)) {
+              societyLevelChairmen.push(label);
+            }
+            continue;
+          }
+          if (!cmap[c.buildingId]) cmap[c.buildingId] = [];
+          if (!cmap[c.buildingId].includes(label)) {
+            cmap[c.buildingId].push(label);
+          }
+        }
+        if (societyLevelChairmen.length > 0) {
+          for (const b of buildingList) {
+            const existing = cmap[b.id] ?? [];
+            cmap[b.id] = [
+              ...existing,
+              ...societyLevelChairmen.filter((l) => !existing.includes(l)),
+            ];
+          }
+        }
+        setChairmenByBuilding(cmap);
+      } catch {
+        setChairmenByBuilding({});
+      }
+
+      try {
+        const residents = await apiRequest<ResidentSummary[]>(
+          `/residents${query}`,
+          { headers },
+        );
+        const mmap: Record<number, number> = {};
+        for (const r of residents) {
+          const bid = r.unit?.building?.id;
+          if (bid) mmap[bid] = (mmap[bid] ?? 0) + 1;
+        }
+        setMembersByBuilding(mmap);
+      } catch {
+        setMembersByBuilding({});
+      }
+    },
+    [],
   );
 
-  const fetchBuildings = useCallback(async (societyId?: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const token = getToken();
-      const headers: Record<string, string> = token
-        ? { Authorization: `Bearer ${token}` }
-        : {};
-      const query = societyId ? `?societyId=${societyId}` : '';
-      const data = await apiRequest<BuildingRow[]>(`/buildings${query}`, {
-        headers,
-      });
-      setRows(data);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Failed to load buildings.',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const fetchBuildings = useCallback(
+    async (societyId?: string) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const token = getToken();
+        const headers: Record<string, string> = token
+          ? { Authorization: `Bearer ${token}` }
+          : {};
+        const query = societyId ? `?societyId=${societyId}` : '';
+        const data = await apiRequest<BuildingRow[]>(`/buildings${query}`, {
+          headers,
+        });
+        setRows(data);
+        void loadBuildingDetails(data, societyId ?? '', headers);
+      } catch (err) {
+        setError(
+          err instanceof ApiError ? err.message : 'Failed to load buildings.',
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loadBuildingDetails],
+  );
 
   useEffect(() => {
     let active = true;
@@ -128,7 +254,10 @@ export function BuildingsManager() {
               `/buildings?societyId=${initialId}`,
               { headers },
             ).then((data) => {
-              if (active) setRows(data);
+              if (active) {
+                setRows(data);
+                void loadBuildingDetails(data, initialId, headers);
+              }
             });
           }
           setRows([]);
@@ -146,9 +275,13 @@ export function BuildingsManager() {
           if (active) setLoading(false);
         });
     } else {
+      const socId = user.societyId ? String(user.societyId) : '';
       apiRequest<BuildingRow[]>('/buildings', { headers })
         .then((data) => {
-          if (active) setRows(data);
+          if (active) {
+            setRows(data);
+            void loadBuildingDetails(data, socId, headers);
+          }
         })
         .catch((err: unknown) => {
           if (active) {
@@ -167,7 +300,7 @@ export function BuildingsManager() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadBuildingDetails]);
 
   function openCreateModal() {
     setEditingRow(null);
@@ -262,15 +395,39 @@ export function BuildingsManager() {
     }
   }
 
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const token = getToken();
+      const headers: Record<string, string> = token
+        ? { Authorization: `Bearer ${token}` }
+        : {};
+      await apiRequest(`/buildings/${deleteTarget.id}`, {
+        method: 'DELETE',
+        headers,
+      });
+      setRows((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Failed to delete block.',
+      );
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Blocks / Buildings
+            Blocks
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Manage residential towers and blocks for the active society.
+            Manage residential blocks, wings, floors, and unit distribution.
           </p>
         </div>
 
@@ -293,15 +450,21 @@ export function BuildingsManager() {
               ))}
             </select>
           )}
-          <button
-            type="button"
+          <Link href="/society/chairmen">
+            <Button
+              variant="secondary"
+              leftIcon={<i aria-hidden="true" className="fi fi-rr-users-alt text-xs leading-none" />}
+            >
+              Manage Chairmen
+            </Button>
+          </Link>
+          <Button
             onClick={openCreateModal}
             disabled={isSuperAdmin && !selectedSocietyId}
-            className="inline-flex items-center gap-2 rounded-md bg-[#0f766e] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#0d655f] disabled:opacity-60"
+            leftIcon={<i aria-hidden="true" className="fi fi-rr-plus text-xs leading-none" />}
           >
-            <i aria-hidden="true" className="fi fi-rr-plus text-xs leading-none" />
-            <span>Add Block</span>
-          </button>
+            Add Block
+          </Button>
         </div>
       </div>
 
@@ -317,105 +480,225 @@ export function BuildingsManager() {
       <TableFilterBar
         searchLabel="Search Block"
         searchValue={search}
-        onSearchChange={(v) => {
-          setSearch(v);
-          table.setPage(1);
-        }}
-        searchPlaceholder="Search block name, description..."
-        hasFilters={Boolean(search.trim())}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search by block name or code..."
+        fields={[
+          {
+            label: 'Status',
+            control: (
+              <select
+                value={statusFilter}
+                aria-label="Status"
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#0f766e]"
+              >
+                <option value="all">All Statuses</option>
+                <option value="active">Active</option>
+              </select>
+            ),
+          },
+        ]}
+        hasFilters={Boolean(search.trim()) || statusFilter !== 'all'}
         onReset={() => {
           setSearch('');
-          table.setPage(1);
+          setStatusFilter('all');
         }}
       />
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-        <div className="max-h-[60vh] overflow-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <tr>
-                <SortableHeader label="Block Name" sortKey="name" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Floors" sortKey="totalFloors" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Wings" sortKey="wings" sort={table.sort} onToggle={table.toggleSort} />
-                <SortableHeader label="Units" sortKey="units" sort={table.sort} onToggle={table.toggleSort} />
-                <th className="px-4 py-3">Description</th>
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-10 text-center text-slate-500"
-                  >
-                    Loading buildings...
-                  </td>
-                </tr>
-              ) : isSuperAdmin && societies.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-10 text-center text-slate-500"
-                  >
-                    Create a society first before adding blocks.
-                  </td>
-                </tr>
-              ) : table.paginatedRows.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-10 text-center text-slate-500"
-                  >
-                    No blocks found.
-                  </td>
-                </tr>
-              ) : (
-                table.paginatedRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      {row.name}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {row.totalFloors}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {row._count?.wings ?? 0}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {row._count?.units ?? 0}
-                    </td>
-                    <td className="max-w-[240px] truncate px-4 py-3 text-xs text-slate-500">
-                      {row.description ?? '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(row)}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                      >
-                        <i
-                          aria-hidden="true"
-                          className="fi fi-rr-edit text-[11px] leading-none"
-                        />
-                        <span>Edit</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {[1, 2].map((n) => (
+            <div
+              key={n}
+              className="h-64 animate-pulse rounded-xl border border-slate-200 bg-slate-100"
+            />
+          ))}
         </div>
-        <PaginationBar
-          page={table.page}
-          totalPages={table.totalPages}
-          totalItems={table.totalItems}
-          pageSize={table.pageSize}
-          onPageChange={table.setPage}
-          onPageSizeChange={table.setPageSize}
-        />
-      </div>
+      ) : isSuperAdmin && societies.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500">
+          Create a society first before adding blocks.
+        </div>
+      ) : filteredRows.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500">
+          No blocks found.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {filteredRows.map((row) => {
+            const unitStat = unitsByBuilding[row.id] ?? {
+              total: row._count?.units ?? 0,
+              occupied: 0,
+              vacant: row._count?.units ?? 0,
+            };
+            const wingCount = row._count?.wings ?? 0;
+            const memberCount = membersByBuilding[row.id] ?? 0;
+            const chairmanNames = chairmenByBuilding[row.id] ?? [];
+            const hasChairman = chairmanNames.length > 0;
+            const blockCode = `BLK-${row.name.replace(/building|block/gi, '').trim().toUpperCase() || row.id}`;
+
+            return (
+              <SpotlightCard
+                key={row.id}
+                className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <i
+                      aria-hidden="true"
+                      className="fi fi-rr-building text-base leading-none text-slate-500"
+                    />
+                    <h2 className="truncate text-base font-bold text-slate-900">
+                      {row.name}
+                    </h2>
+                    <span className="shrink-0 rounded bg-[#0f766e]/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#14b8a6]">
+                      {blockCode}
+                    </span>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                    Active
+                  </span>
+                </div>
+
+                {/* 3x2 Metrics Box */}
+                <div className="grid grid-cols-3 gap-y-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-4 text-center">
+                  <div>
+                    <p className="text-lg font-bold text-slate-900">
+                      {row.totalFloors}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Total Floors
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold text-[#0f766e]">
+                      {wingCount}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Total Wings
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold text-slate-900">
+                      {unitStat.total}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Total Flats
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold text-emerald-600">
+                      {unitStat.occupied}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Occupied Flats
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold text-amber-600">
+                      {unitStat.vacant}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Vacant Flats
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold text-indigo-600">
+                      {memberCount}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Total Members
+                    </p>
+                  </div>
+                </div>
+
+                {/* Chairman Row */}
+                {/* TODO: Later instead of a free-text string, use a dropdown list to choose Chairman / Co-Chairman options and display them here and on /society/buildings/<id>. */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                  <p className="text-xs text-slate-500">
+                    Chairman:{' '}
+                    {hasChairman ? (
+                      <span className="font-semibold text-sky-600">
+                        {chairmanNames.join(', ')}
+                      </span>
+                    ) : (
+                      <span className="font-medium text-slate-400">
+                        Unassigned
+                      </span>
+                    )}
+                  </p>
+                  {hasChairman && (
+                    <Link href={`/society/buildings/${row.id}`}>
+                      <Button size="sm">Open Block →</Button>
+                    </Link>
+                  )}
+                </div>
+
+                {/* Footer Links & Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/society/wings?buildingId=${row.id}`}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                    >
+                      Wings ({wingCount})
+                    </Link>
+                    <Link
+                      href={`/society/units?buildingId=${row.id}`}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                    >
+                      Flats ({unitStat.total})
+                    </Link>
+                    <Link
+                      href={`/society/members?buildingId=${row.id}`}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                    >
+                      Members ({memberCount})
+                    </Link>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Link href={`/society/buildings/${row.id}`} aria-label={`View ${row.name}`}>
+                      <Button variant="secondary" size="icon">
+                        <i aria-hidden="true" className="fi fi-rr-eye text-xs leading-none" />
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      aria-label={`Edit ${row.name}`}
+                      onClick={() => openEditModal(row)}
+                    >
+                      <i aria-hidden="true" className="fi fi-rr-edit text-xs leading-none" />
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="icon"
+                      aria-label={`Delete ${row.name}`}
+                      onClick={() => setDeleteTarget(row)}
+                    >
+                      <i aria-hidden="true" className="fi fi-rr-trash text-xs leading-none" />
+                    </Button>
+                  </div>
+                </div>
+              </SpotlightCard>
+            );
+          })}
+        </div>
+      )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Block"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.name}"? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
 
       {modalOpen &&
         createPortal(
