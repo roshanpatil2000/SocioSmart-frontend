@@ -262,6 +262,7 @@ export function ChairmenManager() {
     const headers = getAuthHeaders();
 
     if (user.role === ROLES.SUPER_ADMIN) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsSuperAdmin(true);
       apiRequest<SocietyOption[]>('/societies', { headers })
         .then((socList) => {

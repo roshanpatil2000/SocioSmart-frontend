@@ -332,12 +332,14 @@ export function FloorsView() {
       );
   }, [units]);
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const buildingOptions = useMemo(() => {
     const seen = new Map<string, string>();
     for (const g of groups) seen.set(String(g.buildingId), g.building);
     return Array.from(seen.entries());
   }, [groups]);
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const wingOptions = useMemo(() => {
     const seen = new Map<string, string>();
     for (const g of groups) {

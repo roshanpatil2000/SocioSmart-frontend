@@ -101,6 +101,7 @@ export function SocietyProfileView() {
 
   useEffect(() => {
     if (!society) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setName(society.name ?? '');
     setLegalName(society.legalName ?? '');
     setRegistrationNo(society.registrationNo ?? '');
